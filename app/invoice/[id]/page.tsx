@@ -11,7 +11,7 @@ export default function PublicInvoicePage() {
 
   useEffect(() => {
     if (!id) return
-    fetch('/api/invoice/' + id)
+    fetch('/api/invoice/' + id + (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') ? '?preview=1' : ''))
       .then((r) => r.json())
       .then((data) => { if (data.error) setError(true); else setBol(data) })
       .catch(() => setError(true))

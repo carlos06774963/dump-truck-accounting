@@ -17,7 +17,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (error || !data) return NextResponse.json({ error: 'Not found' }, { status: 404 })
 
   // Record first view
-  if (!data.viewed_at) {
+  const isPreview = req.nextUrl.searchParams.get('preview') === '1'
+  if (!data.viewed_at && !isPreview) {
     await supabase
       .from('bills_of_lading')
       .update({ viewed_at: new Date().toISOString() })
