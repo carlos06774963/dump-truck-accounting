@@ -92,13 +92,25 @@ export default function NewBolPage() {
 
   function toIsoDate(val: string): string {
     if (!val) return ''
-    // already YYYY-MM-DD
-    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) return val
-    // MM/DD/YYYY → YYYY-MM-DD
-    const m = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/)
-    if (m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`
-    return val
+    const v = String(val).trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v
+    // 2026-6-3 or 2026/06/03
+    let m = v.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/)
+    if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`
+    // US order: 06/23/2026, 6-23-26, 6.23.2026
+    m = v.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2}|\d{4})$/)
+    if (m) {
+      const y = m[3].length === 2 ? '20' + m[3] : m[3]
+      return `${y}-${m[1].padStart(2, '0')}-${m[2].padStart(2, '0')}`
+    }
+    // Month names: "Jun 23, 2026", "23 June 2026"
+    const d = new Date(v)
+    if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+    }
+    return ''
   }
+
 
   async function handleScan(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
