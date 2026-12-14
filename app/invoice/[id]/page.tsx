@@ -2,13 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'next/navigation'
 
-const BUSINESS = {
-  name: 'Precision Care',
-  address: '13745 Sayre St',
-  city: 'Sylmar, CA 91342',
-  phone: '(818) 793-9955',
-  email: 'precisioncarecouriers@gmail.com',
-}
+import { DEFAULT_BUSINESS } from '@/lib/settings'
 
 export default function PublicInvoicePage() {
   const { id } = useParams()
@@ -47,6 +41,7 @@ export default function PublicInvoicePage() {
     return m ? { pct: m[1], amount: parseFloat(m[2]) } : null
   }
 
+  const BUSINESS = { ...DEFAULT_BUSINESS, ...(bol._business || {}) }
   const net = parseNet(bol)
   const material = parseMaterial(bol)
   const commission = parseCommission(bol)

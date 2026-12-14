@@ -1,8 +1,8 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
+import { DEFAULT_MATERIALS, getMaterials, getBusiness, rememberMaterial } from '@/lib/settings'
 
-const MATERIALS = ['Dirt', 'Gravel', 'Asphalt', 'Concrete', 'Mix Material']
 
 const defaultForm = {
   bill_no: '',
@@ -26,7 +26,8 @@ export default function NewBolPage() {
   const [bolPhoto, setBolPhoto] = useState<File | null>(null)
   const [bolPhotoPreview, setBolPhotoPreview] = useState<string | null>(null)
   const [customers, setCustomers] = useState<any[]>([])
-  const [materials, setMaterials] = useState<string[]>(MATERIALS)
+  const [businessName, setBusinessName] = useState('Precision Care')
+  const [materials, setMaterials] = useState<string[]>(DEFAULT_MATERIALS)
   const [showPicker, setShowPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [showNewCustomer, setShowNewCustomer] = useState(false)
@@ -35,13 +36,8 @@ export default function NewBolPage() {
 
   useEffect(() => {
     supabase.from('customers').select('id,name,phone').order('name').then(({ data }) => setCustomers(data || []))
-    // Remember every material ever used on past invoices
-    supabase.from('bills_of_lading').select('notes').then(({ data }) => {
-      const used = (data || []).map((b: any) => b.notes?.match(/Material:\s*([^|]+)/)?.[1]?.trim()).filter(Boolean) as string[]
-      const all = [...MATERIALS]
-      used.forEach((m) => { if (!all.some((a) => a.toLowerCase() === m.toLowerCase())) all.push(m) })
-      setMaterials(all)
-    })
+    getMaterials().then(setMaterials)
+    getBusiness().then((b) => setBusinessName(b.name))
   }, [])
 
   async function importFromContacts() {
@@ -167,7 +163,7 @@ export default function NewBolPage() {
         date: form.date,
         truck_no: form.truck_no,
         principal_carrier_name: carrierName,
-        underlying_carrier: 'Precision Care',
+        underlying_carrier: businessName,
         shipper: form.shipper,
         shipper_address: form.shipper_address,
         billing_method: 'PER LOAD',
@@ -180,6 +176,7 @@ export default function NewBolPage() {
       .single()
 
     if (error) { alert('Error: ' + error.message); setSaving(false); return }
+    if (form.material === 'Other') await rememberMaterial(material)
 
     const loadRows = Array.from({ length: numLoads }, (_, i) => ({
       bol_id: bol.id,

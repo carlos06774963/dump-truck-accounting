@@ -24,5 +24,6 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
       .eq('id', id)
   }
 
-  return NextResponse.json(data)
+  const { data: biz } = await supabase.from('app_settings').select('value').eq('key', 'business').maybeSingle()
+  return NextResponse.json({ ...data, _business: biz?.value || null })
 }
