@@ -116,8 +116,17 @@ export default function NewBolPage() {
       supabase.storage.from('photoscanning').remove([path]).catch(() => {})
       if (data.error) { alert('Scan failed: ' + data.error); setScanning(false); return }
       const loads = Array.isArray(data.loads) ? data.loads.length : (typeof data.loads === 'number' ? data.loads : null)
+      // Use the scanned photo as the attached BOL photo — no need to take it twice
+      const scannedFile = new File([jpeg], 'bol.jpg', { type: 'image/jpeg' })
+      setBolPhoto(scannedFile)
+      setBolPhotoPreview(URL.createObjectURL(scannedFile))
+      // Material comes back per load as "commodity"
+      const commodity = (Array.isArray(data.loads) && data.loads[0]?.commodity || '').trim()
+      const known = MATERIALS.find((m) => m.toLowerCase() === commodity.toLowerCase())
+      const materialFields = !commodity ? {} : known ? { material: known } : { material: 'Other', custom_material: commodity }
       setForm((f: any) => ({
         ...f,
+        ...materialFields,
         bill_no: data.bill_no || f.bill_no,
         date: toIsoDate(data.date) || f.date,
         truck_no: data.truck_no || f.truck_no,
