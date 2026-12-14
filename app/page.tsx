@@ -76,7 +76,7 @@ export default function Dashboard() {
   const expYear = expenses.filter((e) => e.date?.startsWith(yr)).reduce((s, e) => s + Number(e.amount || 0), 0)
   const loadsMonth = bols.filter((b) => b.date?.startsWith(ym))
     .reduce((s, b) => s + (parseFloat(b.rate) > 0 && b.total_charges ? Math.round(b.total_charges / parseFloat(b.rate)) : 1), 0)
-  const monthName = now.toLocaleString('es', { month: 'long' })
+  const monthName = now.toLocaleString('es', { month: 'short' }).replace('.', '')
 
   // ── Reminders: dated ones first, soonest first ──
   const sortedReminders = [...reminders].sort((a, b) => {
@@ -227,7 +227,7 @@ export default function Dashboard() {
 function Card({ label, value, color = 'text-gray-900' }: { label: string; value: string; color?: string }) {
   return (
     <div className="bg-white rounded-xl shadow-sm p-3">
-      <p className="text-[11px] text-gray-500 mb-1 capitalize truncate">{label}</p>
+      <p className="text-[11px] text-gray-500 mb-1 truncate">{label}</p>
       <p className={`text-base font-bold ${color} truncate`}>{value}</p>
     </div>
   )
