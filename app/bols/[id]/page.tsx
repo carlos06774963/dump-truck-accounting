@@ -195,7 +195,7 @@ export default function BolDetailPage() {
     window.location.href = '/bols'
   }
 
-  function sendInvoice() {
+  async function sendInvoice() {
     const url = window.location.origin + '/invoice/' + id
     if (navigator.share) {
       navigator.share({ title: 'Invoice #' + (bol.bill_no || ''), url }).catch(() => {})
@@ -203,6 +203,11 @@ export default function BolDetailPage() {
       navigator.clipboard.writeText(url)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
+    }
+    // Mark as sent only if not already paid
+    if (bol.status === 'draft') {
+      await supabase.from('bills_of_lading').update({ status: 'submitted' }).eq('id', id)
+      setBol((b: any) => ({ ...b, status: 'submitted' }))
     }
   }
 

@@ -362,16 +362,9 @@ export default function NewBolPage() {
           <button
             onClick={() => handleSave('draft')}
             disabled={saving}
-            className="border border-gray-300 hover:bg-gray-50 px-5 py-2 rounded font-medium"
-          >
-            Save Draft
-          </button>
-          <button
-            onClick={() => handleSave('submitted')}
-            disabled={saving}
             className="bg-yellow-500 hover:bg-yellow-600 text-black px-5 py-2 rounded font-semibold flex-1"
           >
-            {saving ? 'Saving...' : 'Save & Submit'}
+            {saving ? 'Saving...' : 'Save Invoice'}
           </button>
         </div>
       </div>

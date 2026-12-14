@@ -110,6 +110,7 @@ export default function CustomersPage() {
             <tr className="text-left text-gray-500 text-xs uppercase tracking-wide">
               <th className="px-4 py-3">Company</th>
               <th className="px-4 py-3">Phone</th>
+              <th className="px-4 py-3">Email</th>
               <th className="px-4 py-3">Address</th>
               <th className="px-4 py-3">Notes</th>
               <th className="px-4 py-3"></th>
@@ -120,6 +121,7 @@ export default function CustomersPage() {
               <tr key={c.id} className="border-t hover:bg-gray-50">
                 <td className="px-4 py-3 font-medium">{c.name}</td>
                 <td className="px-4 py-3 text-gray-600">{c.phone}</td>
+                <td className="px-4 py-3 text-gray-600">{c.email}</td>
                 <td className="px-4 py-3 text-gray-600">{[c.address, c.city_state_zip].filter(Boolean).join(', ')}</td>
                 <td className="px-4 py-3 text-gray-500 text-xs">{c.notes}</td>
                 <td className="px-4 py-3 text-right whitespace-nowrap">
