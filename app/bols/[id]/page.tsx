@@ -174,6 +174,8 @@ export default function BolDetailPage() {
   const [loading, setLoading] = useState(true)
   const [showPayment, setShowPayment] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
 
   useEffect(() => { load() }, [id])
 
@@ -187,11 +189,13 @@ export default function BolDetailPage() {
     setLoading(false)
   }
 
+  // Confirmation is shown on the page itself — browser pop-ups are blocked in some browsers
   async function deleteBol() {
-    if (!confirm('Delete this invoice?')) return
-    await supabase.from('payments').delete().eq('bol_id', id)
-    await supabase.from('bol_loads').delete().eq('bol_id', id)
-    await supabase.from('bills_of_lading').delete().eq('id', id)
+    setDeleting(true)
+    for (const [table, col] of [['payments', 'bol_id'], ['bol_loads', 'bol_id'], ['bills_of_lading', 'id']]) {
+      const { error } = await supabase.from(table).delete().eq(col, id)
+      if (error) { setDeleting(false); setConfirmDelete(false); alert('No se pudo borrar: ' + error.message); return }
+    }
     window.location.href = '/invoices'
   }
 
@@ -230,9 +234,23 @@ export default function BolDetailPage() {
         <span className="font-bold text-base">#{bol.bill_no || '—'}</span>
         <div className="flex items-center gap-4">
           <a href={'/bols/new?edit=' + id} className="text-green-600 text-sm font-semibold">Edit</a>
-          <button onClick={deleteBol} className="text-red-400 text-sm font-medium">Delete</button>
+          <button onClick={() => setConfirmDelete(true)} className="text-red-400 text-sm font-medium">Delete</button>
         </div>
       </div>
+
+      {confirmDelete && (
+        <div className="bg-red-50 border border-red-200 rounded-xl px-4 py-3 mb-4">
+          <p className="text-sm text-red-800 font-medium mb-3">
+            ¿Borrar la factura #{bol.bill_no || '—'}{payments.length ? ` y sus ${payments.length} pago${payments.length === 1 ? '' : 's'}` : ''}? No se puede deshacer.
+          </p>
+          <div className="flex gap-2">
+            <button onClick={() => setConfirmDelete(false)} disabled={deleting} className="flex-1 border border-gray-300 bg-white rounded py-2 text-sm font-medium">Cancelar</button>
+            <button onClick={deleteBol} disabled={deleting} className="flex-1 bg-red-600 text-white rounded py-2 text-sm font-semibold">
+              {deleting ? 'Borrando...' : 'Sí, borrar'}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Action bar — VER / SEND / PAYMENTS */}
       <div className="flex border-b border-gray-200 mb-5">
