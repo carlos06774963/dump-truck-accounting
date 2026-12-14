@@ -34,12 +34,45 @@ export default function NewBolPage() {
   const [showNewCustomer, setShowNewCustomer] = useState(false)
   const [newCustomerName, setNewCustomerName] = useState('')
   const searchRef = useRef<HTMLInputElement>(null)
+  // Edit mode: /bols/new?edit=<id> loads an existing invoice into this form
+  const [editId, setEditId] = useState<string | null>(null)
+  const [editing, setEditing] = useState<any | null>(null)
 
   useEffect(() => {
     supabase.from('customers').select('id,name,phone').order('name').then(({ data }) => setCustomers(data || []))
     getMaterials().then(setMaterials)
     getBusiness().then((b) => setBusinessName(b.name))
+    const id = new URLSearchParams(window.location.search).get('edit')
+    if (id) {
+      setEditId(id)
+      supabase.from('bills_of_lading').select('*').eq('id', id).single().then(({ data: b }) => {
+        if (!b) return
+        setEditing(b)
+        const rate = parseFloat(b.rate) || 0
+        const loads = rate > 0 && b.total_charges ? Math.round(b.total_charges / rate) : 1
+        setForm({
+          ...defaultForm,
+          bill_no: b.bill_no || '',
+          date: b.date || defaultForm.date,
+          truck_no: b.truck_no || '',
+          principal_carrier_name: b.principal_carrier_name || '',
+          shipper: b.shipper || '',
+          shipper_address: b.shipper_address || '',
+          material: b.notes?.match(/Material:\s*([^|]+)/)?.[1]?.trim() || defaultForm.material,
+          num_loads: String(loads),
+          rate: rate ? String(rate) : '',
+          commission_pct: b.notes?.match(/Commission:\s*([\d.]+)%/)?.[1] || defaultForm.commission_pct,
+        })
+      })
+    }
   }, [])
+
+  // A material on an old invoice that isn't in the list goes in the "Other" box
+  useEffect(() => {
+    if (!editing) return
+    setForm((f: any) => (f.material !== 'Other' && !materials.includes(f.material)
+      ? { ...f, custom_material: f.material, material: 'Other' } : f))
+  }, [editing, materials])
 
   async function importFromContacts() {
     try {
@@ -83,12 +116,14 @@ export default function NewBolPage() {
     const no = form.bill_no.trim()
     if (!no) { setDuplicate(null); return }
     const t = setTimeout(async () => {
-      const { data } = await supabase.from('bills_of_lading')
-        .select('id,bill_no,date,principal_carrier_name').ilike('bill_no', no.replace(/[%_\\]/g, '\\$&')).limit(1)
+      let q = supabase.from('bills_of_lading')
+        .select('id,bill_no,date,principal_carrier_name').ilike('bill_no', no.replace(/[%_\\]/g, '\\$&'))
+      if (editId) q = q.neq('id', editId)
+      const { data } = await q.limit(1)
       setDuplicate(data && data.length ? data[0] : null)
     }, 400)
     return () => clearTimeout(t)
-  }, [form.bill_no])
+  }, [form.bill_no, editId])
 
   function set(key: string, val: string) {
     setForm((f: any) => ({ ...f, [key]: val }))
@@ -180,27 +215,26 @@ export default function NewBolPage() {
   }
 
   async function handleSave(status: string) {
-    if (duplicate && !confirm(`Ticket #${duplicate.bill_no} ya está en el sistema (${duplicate.date || 'sin fecha'} · ${duplicate.principal_carrier_name || 'sin cliente'}).\n\n¿Guardarlo otra vez de todos modos?`)) return
+    if (duplicate && !confirm(`Ticket #${duplicate.bill_no} ya está en el sistema (${duplicate.date || 'sin fecha'} · ${duplicate.principal_carrier_name || 'sin cliente'}).\n\n¿Guardar de todos modos?`)) return
     setSaving(true)
-    const { data: bol, error } = await supabase
-      .from('bills_of_lading')
-      .insert({
-        bill_no: form.bill_no,
-        date: form.date,
-        truck_no: form.truck_no,
-        principal_carrier_name: carrierName,
-        underlying_carrier: businessName,
-        shipper: form.shipper,
-        shipper_address: form.shipper_address,
-        point_of_origin: form.shipper_address,
-        billing_method: 'PER LOAD',
-        rate: rate,
-        total_charges: total,
-        notes: `Material: ${material} | Commission: ${commissionPct}% ($${commission.toFixed(2)}) | Net: $${net.toFixed(2)}${bolPhoto ? ' | has_photo:true' : ''}`,
-        status,
-      })
-      .select()
-      .single()
+    const hadPhoto = /has_photo:true/.test(editing?.notes || '')
+    const record = {
+      bill_no: form.bill_no,
+      date: form.date,
+      truck_no: form.truck_no,
+      principal_carrier_name: carrierName,
+      underlying_carrier: businessName,
+      shipper: form.shipper,
+      shipper_address: form.shipper_address,
+      point_of_origin: form.shipper_address,
+      billing_method: 'PER LOAD',
+      rate: rate,
+      total_charges: total,
+      notes: `Material: ${material} | Commission: ${commissionPct}% ($${commission.toFixed(2)}) | Net: $${net.toFixed(2)}${bolPhoto || hadPhoto ? ' | has_photo:true' : ''}`,
+    }
+    const { data: bol, error } = editId
+      ? await supabase.from('bills_of_lading').update(record).eq('id', editId).select().single()
+      : await supabase.from('bills_of_lading').insert({ ...record, status }).select().single()
 
     if (error) { alert('Error: ' + error.message); setSaving(false); return }
     if (form.material === 'Other') await rememberMaterial(material)
@@ -212,6 +246,7 @@ export default function NewBolPage() {
       weight: '',
       tag_no: '',
     }))
+    if (editId) await supabase.from('bol_loads').delete().eq('bol_id', bol.id)
     if (loadRows.length) await supabase.from('bol_loads').insert(loadRows)
 
     if (bolPhoto) {
@@ -225,7 +260,10 @@ export default function NewBolPage() {
   return (
     <div className="max-w-lg mx-auto">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold">New Ticket</h1>
+        <div>
+          {editId && <a href={'/bols/' + editId} className="text-green-600 font-semibold text-sm">‹ Cancelar</a>}
+          <h1 className="text-2xl font-bold">{editId ? 'Edit Invoice' : 'New Invoice'}</h1>
+        </div>
         <div>
           <button
             onClick={() => document.getElementById('scan-input')?.click()}
@@ -411,7 +449,7 @@ export default function NewBolPage() {
             disabled={saving}
             className="bg-yellow-500 hover:bg-yellow-600 text-black px-5 py-2 rounded font-semibold flex-1"
           >
-            {saving ? 'Saving...' : 'Save Invoice'}
+            {saving ? 'Saving...' : editId ? 'Save Changes' : 'Save Invoice'}
           </button>
         </div>
       </div>

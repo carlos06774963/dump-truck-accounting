@@ -228,7 +228,10 @@ export default function BolDetailPage() {
       <div className="flex items-center justify-between mb-5">
         <Link href="/invoices" className="text-green-600 font-semibold flex items-center gap-1">‹ Invoices</Link>
         <span className="font-bold text-base">#{bol.bill_no || '—'}</span>
-        <button onClick={deleteBol} className="text-red-400 text-sm font-medium">Delete</button>
+        <div className="flex items-center gap-4">
+          <a href={'/bols/new?edit=' + id} className="text-green-600 text-sm font-semibold">Edit</a>
+          <button onClick={deleteBol} className="text-red-400 text-sm font-medium">Delete</button>
+        </div>
       </div>
 
       {/* Action bar — VER / SEND / PAYMENTS */}
