@@ -219,7 +219,7 @@ export default function BolDetailPage() {
   const commission = parseCommission(bol)
   const paidSoFar = payments.reduce((s, p) => s + Number(p.amount || 0), 0)
   const outstanding = Math.max(0, net - paidSoFar)
-  const numLoads = parseFloat(bol.num_loads) || 1
+  const numLoads = parseFloat(bol.num_loads) || (parseFloat(bol.rate) > 0 && bol.total_charges ? Math.round(bol.total_charges / parseFloat(bol.rate)) : 1)
   const rate = parseFloat(bol.rate) || 0
 
   return (

@@ -45,7 +45,7 @@ export default function PublicInvoicePage() {
   const net = parseNet(bol)
   const material = parseMaterial(bol)
   const commission = parseCommission(bol)
-  const numLoads = parseFloat(bol.num_loads) || 1
+  const numLoads = parseFloat(bol.num_loads) || (parseFloat(bol.rate) > 0 && bol.total_charges ? Math.round(bol.total_charges / parseFloat(bol.rate)) : 1)
   const rate = parseFloat(bol.rate) || 0
   const gross = bol.total_charges || (numLoads * rate)
 
@@ -110,9 +110,9 @@ export default function PublicInvoicePage() {
             <thead>
               <tr className="border-b border-gray-300">
                 <th className="text-left pb-2 font-semibold text-gray-700">Description</th>
-                <th className="text-right pb-2 font-semibold text-gray-700">Rate</th>
-                <th className="text-right pb-2 font-semibold text-gray-700">Quantity</th>
-                <th className="text-right pb-2 font-semibold text-gray-700">Total</th>
+                <th className="text-right pb-2 pl-3 font-semibold text-gray-700">Rate</th>
+                <th className="text-right pb-2 pl-3 font-semibold text-gray-700">Qty</th>
+                <th className="text-right pb-2 pl-3 font-semibold text-gray-700">Total</th>
               </tr>
             </thead>
             <tbody>
@@ -121,9 +121,9 @@ export default function PublicInvoicePage() {
                   <p>{descriptionLine}</p>
                   {bol.shipper_address && <p className="text-gray-400 text-xs mt-0.5">{bol.shipper_address}</p>}
                 </td>
-                <td className="py-3 text-right align-top">${rate.toFixed(2)}</td>
-                <td className="py-3 text-right align-top">{numLoads}</td>
-                <td className="py-3 text-right align-top font-medium">${gross.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
+                <td className="py-3 pl-3 text-right align-top whitespace-nowrap">${rate.toFixed(2)}</td>
+                <td className="py-3 pl-3 text-right align-top">{numLoads}</td>
+                <td className="py-3 pl-3 text-right align-top font-medium whitespace-nowrap">${gross.toLocaleString('en-US', { minimumFractionDigits: 2 })}</td>
               </tr>
               {commission && (
                 <tr className="border-b border-gray-100">
