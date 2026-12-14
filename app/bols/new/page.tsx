@@ -26,6 +26,7 @@ export default function NewBolPage() {
   const [bolPhoto, setBolPhoto] = useState<File | null>(null)
   const [bolPhotoPreview, setBolPhotoPreview] = useState<string | null>(null)
   const [customers, setCustomers] = useState<any[]>([])
+  const [materials, setMaterials] = useState<string[]>(MATERIALS)
   const [showPicker, setShowPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [showNewCustomer, setShowNewCustomer] = useState(false)
@@ -34,6 +35,13 @@ export default function NewBolPage() {
 
   useEffect(() => {
     supabase.from('customers').select('id,name,phone').order('name').then(({ data }) => setCustomers(data || []))
+    // Remember every material ever used on past invoices
+    supabase.from('bills_of_lading').select('notes').then(({ data }) => {
+      const used = (data || []).map((b: any) => b.notes?.match(/Material:\s*([^|]+)/)?.[1]?.trim()).filter(Boolean) as string[]
+      const all = [...MATERIALS]
+      used.forEach((m) => { if (!all.some((a) => a.toLowerCase() === m.toLowerCase())) all.push(m) })
+      setMaterials(all)
+    })
   }, [])
 
   async function importFromContacts() {
@@ -122,7 +130,7 @@ export default function NewBolPage() {
       setBolPhotoPreview(URL.createObjectURL(scannedFile))
       // Material comes back per load as "commodity"
       const commodity = (Array.isArray(data.loads) && data.loads[0]?.commodity || '').trim()
-      const known = MATERIALS.find((m) => m.toLowerCase() === commodity.toLowerCase())
+      const known = materials.find((m) => m.toLowerCase() === commodity.toLowerCase())
       const materialFields = !commodity ? {} : known ? { material: known } : { material: 'Other', custom_material: commodity }
       setForm((f: any) => ({
         ...f,
@@ -304,7 +312,7 @@ export default function NewBolPage() {
         <div>
           <label className="label">Material</label>
           <select className="input" value={form.material} onChange={(e) => set('material', e.target.value)}>
-            {MATERIALS.map((m) => <option key={m}>{m}</option>)}
+            {materials.map((m) => <option key={m}>{m}</option>)}
             <option value="Other">Other / New material...</option>
           </select>
           {form.material === 'Other' && (
