@@ -188,11 +188,11 @@ export default function BolDetailPage() {
   }
 
   async function deleteBol() {
-    if (!confirm('Delete this ticket?')) return
+    if (!confirm('Delete this invoice?')) return
     await supabase.from('payments').delete().eq('bol_id', id)
     await supabase.from('bol_loads').delete().eq('bol_id', id)
     await supabase.from('bills_of_lading').delete().eq('id', id)
-    window.location.href = '/bols'
+    window.location.href = '/invoices'
   }
 
   async function sendInvoice() {
@@ -226,7 +226,7 @@ export default function BolDetailPage() {
     <div className="max-w-lg mx-auto">
       {/* Back + title */}
       <div className="flex items-center justify-between mb-5">
-        <Link href="/bols" className="text-green-600 font-semibold flex items-center gap-1">‹ Tickets</Link>
+        <Link href="/invoices" className="text-green-600 font-semibold flex items-center gap-1">‹ Invoices</Link>
         <span className="font-bold text-base">#{bol.bill_no || '—'}</span>
         <button onClick={deleteBol} className="text-red-400 text-sm font-medium">Delete</button>
       </div>

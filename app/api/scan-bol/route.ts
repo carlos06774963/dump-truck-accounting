@@ -11,7 +11,7 @@ export async function POST(req: NextRequest) {
     if (!imageUrl) return NextResponse.json({ error: 'No image URL' }, { status: 400 })
 
     const response = await client.messages.create({
-      model: 'claude-sonnet-5',
+      model: 'claude-sonnet-5-5',
       max_tokens: 2000,
       messages: [{
         role: 'user',

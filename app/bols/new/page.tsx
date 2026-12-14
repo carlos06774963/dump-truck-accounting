@@ -114,7 +114,7 @@ export default function NewBolPage() {
       })
       const data = await res.json()
       supabase.storage.from('photoscanning').remove([path]).catch(() => {})
-      if (data.error) { setScanning(false); return }
+      if (data.error) { alert('Scan failed: ' + data.error); setScanning(false); return }
       const loads = Array.isArray(data.loads) ? data.loads.length : (typeof data.loads === 'number' ? data.loads : null)
       setForm((f: any) => ({
         ...f,
@@ -128,7 +128,8 @@ export default function NewBolPage() {
         num_loads: loads ? String(loads) : f.num_loads,
       }))
       setScanning(false)
-    } catch (err) {
+    } catch (err: any) {
+      alert('Scan failed: ' + (err?.message || 'unknown error'))
       setScanning(false)
     }
   }
