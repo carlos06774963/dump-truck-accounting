@@ -27,6 +27,7 @@ export default function NewBolPage() {
   const [bolPhotoPreview, setBolPhotoPreview] = useState<string | null>(null)
   const [customers, setCustomers] = useState<any[]>([])
   const [businessName, setBusinessName] = useState('Precision Care')
+  const [duplicate, setDuplicate] = useState<any | null>(null)
   const [materials, setMaterials] = useState<string[]>(DEFAULT_MATERIALS)
   const [showPicker, setShowPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
@@ -76,6 +77,18 @@ export default function NewBolPage() {
     setShowNewCustomer(false)
     setShowPicker(false)
   }
+
+  // Warn as soon as the ticket # matches one already in the system
+  useEffect(() => {
+    const no = form.bill_no.trim()
+    if (!no) { setDuplicate(null); return }
+    const t = setTimeout(async () => {
+      const { data } = await supabase.from('bills_of_lading')
+        .select('id,bill_no,date,principal_carrier_name').ilike('bill_no', no.replace(/[%_\\]/g, '\\$&')).limit(1)
+      setDuplicate(data && data.length ? data[0] : null)
+    }, 400)
+    return () => clearTimeout(t)
+  }, [form.bill_no])
 
   function set(key: string, val: string) {
     setForm((f: any) => ({ ...f, [key]: val }))
@@ -148,7 +161,7 @@ export default function NewBolPage() {
         truck_no: data.truck_no || f.truck_no,
         principal_carrier_name: data.principal_carrier_name || f.principal_carrier_name,
         shipper: data.shipper || f.shipper,
-        shipper_address: data.shipper_address || f.shipper_address,
+        shipper_address: data.point_of_origin || data.shipper_address || f.shipper_address,
         rate: data.rate ? String(data.rate) : f.rate,
         num_loads: loads ? String(loads) : f.num_loads,
       }))
@@ -167,6 +180,7 @@ export default function NewBolPage() {
   }
 
   async function handleSave(status: string) {
+    if (duplicate && !confirm(`Ticket #${duplicate.bill_no} ya está en el sistema (${duplicate.date || 'sin fecha'} · ${duplicate.principal_carrier_name || 'sin cliente'}).\n\n¿Guardarlo otra vez de todos modos?`)) return
     setSaving(true)
     const { data: bol, error } = await supabase
       .from('bills_of_lading')
@@ -178,6 +192,7 @@ export default function NewBolPage() {
         underlying_carrier: businessName,
         shipper: form.shipper,
         shipper_address: form.shipper_address,
+        point_of_origin: form.shipper_address,
         billing_method: 'PER LOAD',
         rate: rate,
         total_charges: total,
@@ -234,7 +249,12 @@ export default function NewBolPage() {
         <div className="grid grid-cols-2 gap-4">
           <div>
             <label className="label">Ticket #</label>
-            <input className="input" value={form.bill_no} onChange={(e) => set('bill_no', e.target.value)} placeholder="e.g. 10452" />
+            <input className={`input ${duplicate ? 'border-red-400' : ''}`} value={form.bill_no} onChange={(e) => set('bill_no', e.target.value)} placeholder="e.g. 10452" />
+            {duplicate && (
+              <a href={'/bols/' + duplicate.id} target="_blank" className="block text-xs text-red-600 mt-1">
+                ⚠ Ya existe: {duplicate.date} · {duplicate.principal_carrier_name || 'sin cliente'} — ver
+              </a>
+            )}
           </div>
           <div>
             <label className="label">Date</label>
@@ -314,7 +334,7 @@ export default function NewBolPage() {
         </div>
 
         <div>
-          <label className="label">Address</label>
+          <label className="label">Address <span className="text-gray-400 font-normal text-xs">point of origin</span></label>
           <input className="input" value={form.shipper_address} onChange={(e) => set('shipper_address', e.target.value)} />
         </div>
 
