@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
+import { TruckCluster, LightLevel } from '@/components/TruckCluster'
 import { Reminder, Truck, getReminders, getTrucks, daysUntil, nextDate, parseDay, saveSetting } from '@/lib/settings'
 import { useConfirm } from '@/components/useConfirm'
 
@@ -86,6 +87,32 @@ export default function Dashboard() {
     const db = parseDay(b.date)?.getTime() ?? Infinity
     return da - db
   })
+  // ── Instrument cluster values ──
+  const totalBilled = bols.reduce((s, b) => s + parseNet(b), 0)
+  const collectedPct = totalBilled > 0 ? Math.max(0, (totalBilled - owed) / totalBilled) : 0
+  const marginPct = incomeMonth > 0 ? (incomeMonth - expMonth) / incomeMonth : 0
+  const iconFor = (name: string) => {
+    const n = name.toLowerCase()
+    if (n.includes('insur') || n.includes('seguro')) return '🛡️'
+    if (n.includes('road') || n.includes('tax') || n.includes('2290')) return '🛣️'
+    if (n.includes('permit') || n.includes('permiso') || n.includes('mcp')) return '📋'
+    if (n.includes('regist')) return '🪪'
+    return '🔔'
+  }
+  const shortName = (name: string) => name.replace(/\(.*?\)/g, '').replace(/^pago de /i, '').replace(/ vence$/i, '').trim()
+  const lights: { icon: string; label: string; level: LightLevel; title?: string }[] = [
+    ...trucks.map((t) => {
+      const left = t.mileage && t.oil_mileage ? t.oil_interval - (t.mileage - t.oil_mileage) : null
+      const level: LightLevel = left === null ? 'off' : left <= 0 ? 'red' : left <= 1000 ? 'amber' : 'off'
+      return { icon: '🛢️', label: trucks.length > 1 ? `Aceite ${t.name.replace(/truck\s*/i, 'T')}` : 'Aceite', level, title: t.name }
+    }),
+    ...reminders.map((r) => {
+      const d = daysUntil(r.date)
+      const level: LightLevel = d === null ? 'off' : d <= 7 ? 'red' : d <= 30 ? 'amber' : 'off'
+      return { icon: iconFor(r.name), label: shortName(r.name), level, title: r.name }
+    }),
+  ].slice(0, 6)
+
   const needsSetup = reminders.some((r) => !r.date) || trucks.some((t) => !t.mileage)
 
   if (loading) return <p className="text-center text-gray-400 py-10">Loading...</p>
@@ -98,26 +125,15 @@ export default function Dashboard() {
         <Link href="/bols/new" className="bg-yellow-500 hover:bg-yellow-600 text-black font-semibold px-4 py-2 rounded">+ New Invoice</Link>
       </div>
 
-      {/* Owed */}
-      <Link href="/invoices" className="flex items-center justify-between bg-white rounded-2xl shadow-sm px-4 py-4 mb-4 hover:bg-gray-50">
-        <div>
-          <p className="text-xs text-gray-500 uppercase tracking-wide">Te deben</p>
-          <p className="text-2xl font-bold text-orange-600">{money(owed)}</p>
-          <p className="text-xs text-gray-400">{unpaid.length} factura{unpaid.length === 1 ? '' : 's'} sin pagar</p>
-        </div>
-        <span className="text-gray-300 text-2xl">›</span>
-      </Link>
-
-      {/* This month / year */}
-      <div className="grid grid-cols-3 gap-2 mb-2">
-        <Card label={`Ingresos ${monthName}`} value={money(incomeMonth)} />
-        <Card label={`Gastos ${monthName}`} value={money(expMonth)} color="text-red-600" />
-        <Card label="Ganancia" value={money(incomeMonth - expMonth)} color={incomeMonth - expMonth >= 0 ? 'text-green-600' : 'text-red-600'} />
-      </div>
-      <div className="grid grid-cols-2 gap-2 mb-6">
-        <Card label={`Loads en ${monthName}`} value={String(loadsMonth)} />
-        <Card label={`Ganancia ${yr}`} value={money(incomeYear - expYear)} color={incomeYear - expYear >= 0 ? 'text-green-600' : 'text-red-600'} />
-      </div>
+      {/* Truck instrument cluster */}
+      <TruckCluster
+        owed={money(owed)} unpaidCount={unpaid.length}
+        marginPct={marginPct} collectedPct={collectedPct}
+        incomeMonth={money(incomeMonth)} expMonth={money(expMonth)}
+        profitYear={money(incomeYear - expYear)} profitYearNegative={incomeYear - expYear < 0}
+        monthName={monthName} year={yr} loadsMonth={loadsMonth}
+        lights={lights}
+      />
 
       {/* Important dates */}
       <div className="flex items-baseline justify-between mb-2 px-1">
@@ -222,15 +238,6 @@ export default function Dashboard() {
           </div>
         )}
       </div>
-    </div>
-  )
-}
-
-function Card({ label, value, color = 'text-gray-900' }: { label: string; value: string; color?: string }) {
-  return (
-    <div className="bg-white rounded-xl shadow-sm p-3">
-      <p className="text-[11px] text-gray-500 mb-1 truncate">{label}</p>
-      <p className={`text-base font-bold ${color} truncate`}>{value}</p>
     </div>
   )
 }
