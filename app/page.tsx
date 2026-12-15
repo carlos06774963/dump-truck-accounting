@@ -13,10 +13,10 @@ function parseNet(bol: any) {
 const money = (n: number) => '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 function dueText(days: number) {
-  if (days < 0) return `Venció hace ${-days} día${days === -1 ? '' : 's'}`
+  if (days < 0) return `Vencido ${-days} día${days === -1 ? '' : 's'}`
   if (days === 0) return 'Hoy'
   if (days === 1) return 'Mañana'
-  return `En ${days} días`
+  return `${days} días`
 }
 
 function dueColor(days: number | null) {
@@ -128,22 +128,21 @@ export default function Dashboard() {
         {sortedReminders.map((r) => {
           const days = daysUntil(r.date)
           return (
-            <div key={r.id} className="flex items-center justify-between px-4 py-3">
-              <div className="min-w-0">
-                <p className="font-semibold text-gray-900 truncate">{r.name}</p>
-                <p className="text-sm text-gray-400">
+            <div key={r.id} className="flex items-center gap-3 px-4 py-3">
+              <div className="flex-1 min-w-0">
+                {/* Full name — wraps to a second line instead of being cut off */}
+                <p className="font-semibold text-gray-900 leading-snug break-words">{r.name}</p>
+                <p className="text-sm text-gray-400 mt-0.5">
                   {r.date ? parseDay(r.date)!.toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' }) : 'Sin fecha — ponla en Settings'}
                   {r.amount ? ` · ${r.amount.startsWith('$') ? r.amount : '$' + r.amount}` : ''}
+                  {days !== null && <span className={`font-semibold ${dueColor(days)}`}> · {dueText(days)}</span>}
                 </p>
               </div>
-              <div className="flex items-center gap-3 ml-3 flex-shrink-0">
-                {days !== null && <span className={`text-sm font-semibold ${dueColor(days)}`}>{dueText(days)}</span>}
-                {days !== null && days <= 30 && (
-                  <button onClick={() => markDone(r)} className="text-xs font-semibold border border-green-600 text-green-700 rounded px-2 py-1">
-                    ✓ {r.repeat === 'none' ? 'Hecho' : 'Pagado'}
-                  </button>
-                )}
-              </div>
+              {days !== null && days <= 30 && (
+                <button onClick={() => markDone(r)} className="flex-shrink-0 text-xs font-semibold border border-green-600 text-green-700 rounded px-2 py-1">
+                  ✓ {r.repeat === 'none' ? 'Hecho' : 'Pagado'}
+                </button>
+              )}
             </div>
           )
         })}
