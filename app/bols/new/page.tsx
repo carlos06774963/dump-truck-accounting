@@ -34,7 +34,9 @@ export default function NewBolPage() {
   const [showPicker, setShowPicker] = useState(false)
   const [pickerSearch, setPickerSearch] = useState('')
   const [showNewCustomer, setShowNewCustomer] = useState(false)
-  const [newCustomerName, setNewCustomerName] = useState('')
+  const emptyCustomer = { name: '', phone: '', email: '', address: '', city_state_zip: '' }
+  const [newCustomer, setNewCustomer] = useState(emptyCustomer)
+  const [savingCustomer, setSavingCustomer] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   // Edit mode: /bols/new?edit=<id> loads an existing invoice into this form
   const [editId, setEditId] = useState<string | null>(null)
@@ -78,40 +80,39 @@ export default function NewBolPage() {
 
   async function importFromContacts() {
     try {
-      if (!('contacts' in navigator)) { alert('Address book not supported on this device'); return }
-      const contacts = await (navigator as any).contacts.select(['name', 'tel'], { multiple: false })
-      if (!contacts.length) return
+      if (!('contacts' in navigator)) { alert('Tu navegador no permite abrir los contactos. Usa "Create New Customer".'); return }
+      const props = ['name', 'tel', 'email', 'address']
+      const supported: string[] = await (navigator as any).contacts.getProperties?.() || props
+      const contacts = await (navigator as any).contacts.select(props.filter((p) => supported.includes(p)), { multiple: false })
+      if (!contacts?.length) return
       const c = contacts[0]
-      const name = c.name?.[0] || ''
-      const phone = c.tel?.[0] || ''
-      setNewCustomerName(name)
-      set('principal_carrier_name', '__other__')
-      set('custom_carrier', name)
-      // Also save to customers table
-      if (name) {
-        const { data } = await supabase.from('customers').insert({ name, phone }).select('id,name,phone').single()
-        if (data) {
-          setCustomers(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)))
-          set('principal_carrier_name', name)
-          set('custom_carrier', '')
-        }
-      }
-      setShowPicker(false)
+      const addr = c.address?.[0]
+      setNewCustomer({
+        name: c.name?.[0] || '',
+        phone: c.tel?.[0] || '',
+        email: c.email?.[0] || '',
+        address: addr?.addressLine?.join(' ') || '',
+        city_state_zip: addr ? [addr.city, [addr.region, addr.postalCode].filter(Boolean).join(' ')].filter(Boolean).join(', ') : '',
+      })
+      setShowNewCustomer(true) // show the filled form so it can be checked before saving
     } catch (e) {}
   }
 
   async function createNewCustomer() {
-    if (!newCustomerName.trim()) return
-    const { data } = await supabase.from('customers').insert({ name: newCustomerName.trim() }).select('id,name,phone').single()
-    if (data) {
-      setCustomers(prev => [...prev, data].sort((a,b) => a.name.localeCompare(b.name)))
-      set('principal_carrier_name', data.name)
-      set('custom_carrier', '')
-    }
-    setNewCustomerName('')
+    const c = Object.fromEntries(Object.entries(newCustomer).map(([k, v]) => [k, v.trim()])) as typeof newCustomer
+    if (!c.name) { alert('Escribe el nombre del cliente'); return }
+    setSavingCustomer(true)
+    const { data, error } = await supabase.from('customers').insert(c).select('id,name,phone').single()
+    setSavingCustomer(false)
+    if (error) { alert('No se pudo guardar el cliente: ' + error.message); return }
+    setCustomers(prev => [...prev, data].sort((a, b) => a.name.localeCompare(b.name)))
+    set('principal_carrier_name', data.name)
+    set('custom_carrier', '')
+    setNewCustomer(emptyCustomer)
     setShowNewCustomer(false)
     setShowPicker(false)
   }
+
 
   // Warn as soon as the ticket # matches one already in the system
   useEffect(() => {
@@ -356,12 +357,23 @@ export default function NewBolPage() {
                     className="w-full py-4 text-center text-green-600 font-semibold text-base">Import From Address Book</button>
                 </div>
               ) : (
-                <div className="border-t px-4 py-4 space-y-3">
-                  <input className="input" placeholder="Customer name" value={newCustomerName} onChange={e => setNewCustomerName(e.target.value)}
-                    onKeyDown={e => e.key === 'Enter' && createNewCustomer()} autoFocus />
-                  <div className="flex gap-2">
-                    <button type="button" onClick={() => setShowNewCustomer(false)} className="flex-1 border border-gray-300 rounded py-2 text-sm">Cancel</button>
-                    <button type="button" onClick={createNewCustomer} className="flex-1 bg-yellow-500 rounded py-2 text-sm font-semibold">Save</button>
+                <div className="border-t px-4 py-4 space-y-2 overflow-y-auto" style={{ maxHeight: '60vh' }}>
+                  <p className="font-semibold text-sm">Nuevo cliente</p>
+                  {([
+                    ['name', 'Nombre o compañía *', 'text', 'name'],
+                    ['phone', 'Teléfono', 'tel', 'tel'],
+                    ['email', 'Email', 'email', 'email'],
+                    ['address', 'Dirección', 'text', 'street-address'],
+                    ['city_state_zip', 'Ciudad, Estado, Zip', 'text', 'address-level2'],
+                  ] as const).map(([k, ph, type, ac], i) => (
+                    <input key={k} type={type} autoComplete={ac} className="input" placeholder={ph} autoFocus={i === 0}
+                      value={newCustomer[k]} onChange={(e) => setNewCustomer((c) => ({ ...c, [k]: e.target.value }))} />
+                  ))}
+                  <div className="flex gap-2 pt-1">
+                    <button type="button" onClick={() => { setShowNewCustomer(false); setNewCustomer(emptyCustomer) }} className="flex-1 border border-gray-300 rounded py-2 text-sm">Cancelar</button>
+                    <button type="button" onClick={createNewCustomer} disabled={savingCustomer} className="flex-1 bg-yellow-500 rounded py-2 text-sm font-semibold">
+                      {savingCustomer ? 'Guardando...' : 'Guardar cliente'}
+                    </button>
                   </div>
                 </div>
               )}
