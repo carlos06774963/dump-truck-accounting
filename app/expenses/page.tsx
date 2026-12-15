@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useConfirm } from '@/components/useConfirm'
 
 const CATEGORIES = ['Fuel', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Materials', 'Other']
 
@@ -28,6 +29,7 @@ const categoryIcon: Record<string, string> = {
 }
 
 export default function ExpensesPage() {
+  const [ask, confirmDialog] = useConfirm()
   const [expenses, setExpenses] = useState<any[]>([])
   const [form, setForm] = useState<any>(empty)
   const [showForm, setShowForm] = useState(false)
@@ -55,7 +57,7 @@ export default function ExpensesPage() {
   }
 
   async function del(id: string) {
-    if (!confirm('Delete this expense?')) return
+    if (!(await ask('¿Borrar este gasto? No se puede deshacer.', { okText: 'Sí, borrar', danger: true }))) return
     await supabase.from('expenses').delete().eq('id', id)
     load()
   }
@@ -86,6 +88,7 @@ export default function ExpensesPage() {
 
   return (
     <div className="max-w-lg mx-auto">
+      {confirmDialog}
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h1 className="text-2xl font-bold">Expenses</h1>

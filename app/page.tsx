@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
 import { Reminder, Truck, getReminders, getTrucks, daysUntil, nextDate, parseDay, saveSetting } from '@/lib/settings'
+import { useConfirm } from '@/components/useConfirm'
 
 function parseNet(bol: any) {
   const m = bol.notes?.match(/Net:\s*\$([0-9.]+)/)
@@ -26,6 +27,7 @@ function dueColor(days: number | null) {
 }
 
 export default function Dashboard() {
+  const [ask, confirmDialog] = useConfirm()
   const [bols, setBols] = useState<any[]>([])
   const [payments, setPayments] = useState<any[]>([])
   const [expenses, setExpenses] = useState<any[]>([])
@@ -54,7 +56,7 @@ export default function Dashboard() {
     const msg = r.repeat === 'none'
       ? `¿Marcar "${r.name}" como hecho? Se quita de la lista.`
       : `¿Marcar "${r.name}" como pagado? La próxima fecha será ${nextDate(r.date, r.repeat)}.`
-    if (!confirm(msg)) return
+    if (!(await ask(msg, { okText: r.repeat === 'none' ? 'Sí, hecho' : 'Sí, pagado' }))) return
     const list = r.repeat === 'none'
       ? reminders.filter((x) => x.id !== r.id)
       : reminders.map((x) => x.id === r.id ? { ...x, date: nextDate(x.date, x.repeat) } : x)
@@ -90,6 +92,7 @@ export default function Dashboard() {
 
   return (
     <div className="max-w-lg mx-auto">
+      {confirmDialog}
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-bold">Dashboard</h1>
         <Link href="/bols/new" className="bg-yellow-500 hover:bg-yellow-600 text-black font-semibold px-4 py-2 rounded">+ New Invoice</Link>

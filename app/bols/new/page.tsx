@@ -2,6 +2,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { DEFAULT_MATERIALS, getMaterials, getBusiness, rememberMaterial } from '@/lib/settings'
+import { useConfirm } from '@/components/useConfirm'
 
 
 const defaultForm = {
@@ -20,6 +21,7 @@ const defaultForm = {
 }
 
 export default function NewBolPage() {
+  const [ask, confirmDialog] = useConfirm()
   const [form, setForm] = useState<any>(defaultForm)
   const [saving, setSaving] = useState(false)
   const [scanning, setScanning] = useState(false)
@@ -215,7 +217,7 @@ export default function NewBolPage() {
   }
 
   async function handleSave(status: string) {
-    if (duplicate && !confirm(`Ticket #${duplicate.bill_no} ya está en el sistema (${duplicate.date || 'sin fecha'} · ${duplicate.principal_carrier_name || 'sin cliente'}).\n\n¿Guardar de todos modos?`)) return
+    if (duplicate && !(await ask(`Ticket #${duplicate.bill_no} ya está en el sistema (${duplicate.date || 'sin fecha'} · ${duplicate.principal_carrier_name || 'sin cliente'}).\n\n¿Guardar de todos modos?`, { okText: 'Guardar de todos modos' }))) return
     setSaving(true)
     const hadPhoto = /has_photo:true/.test(editing?.notes || '')
     const record = {
@@ -259,6 +261,7 @@ export default function NewBolPage() {
 
   return (
     <div className="max-w-lg mx-auto">
+      {confirmDialog}
       <div className="flex items-center justify-between mb-6">
         <div>
           {editId && <a href={'/bols/' + editId} className="text-green-600 font-semibold text-sm">‹ Cancelar</a>}

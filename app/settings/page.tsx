@@ -1,8 +1,10 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { Business, DEFAULT_BUSINESS, getBusiness, getMaterials, saveSetting, Truck, Reminder, Repeat, getTrucks, getReminders, newId } from '@/lib/settings'
+import { useConfirm } from '@/components/useConfirm'
 
 export default function SettingsPage() {
+  const [ask, confirmDialog] = useConfirm()
   const [business, setBusiness] = useState<Business>(DEFAULT_BUSINESS)
   const [materials, setMaterials] = useState<string[]>([])
   const [newMaterial, setNewMaterial] = useState('')
@@ -43,8 +45,8 @@ export default function SettingsPage() {
     saveMaterials([...materials, m])
   }
 
-  function removeMaterial(m: string) {
-    if (!confirm(`Remove "${m}" from the list? Past invoices keep it.`)) return
+  async function removeMaterial(m: string) {
+    if (!(await ask(`¿Quitar "${m}" de la lista?\nLas facturas anteriores no cambian.`, { okText: 'Quitar', danger: true }))) return
     saveMaterials(materials.filter((a) => a !== m))
   }
 
@@ -90,6 +92,7 @@ export default function SettingsPage() {
 
   return (
     <div className="max-w-lg mx-auto">
+      {confirmDialog}
       <div className="flex items-center justify-between mb-5">
         <h1 className="text-2xl font-bold">Settings</h1>
         {savedMsg && <span className="text-sm text-green-600 font-medium">✓ {savedMsg}</span>}
@@ -104,7 +107,7 @@ export default function SettingsPage() {
             <div className="flex items-center gap-2">
               <input className="input flex-1 font-medium" value={r.name} placeholder="Nombre, ej. Registration"
                 onChange={(e) => setReminder(i, 'name', e.target.value)} />
-              <button onClick={() => { if (confirm(`¿Quitar "${r.name}"?`)) setReminders(reminders.filter((_, j) => j !== i)) }}
+              <button onClick={async () => { if (await ask(`¿Quitar "${r.name || 'esta fecha'}"?\nDespués toca Guardar fechas.`, { okText: 'Quitar', danger: true })) setReminders((list) => list.filter((_, j) => j !== i)) }}
                 className="w-8 h-8 text-gray-300 hover:text-red-500 text-xl leading-none">×</button>
             </div>
             <div className="grid grid-cols-3 gap-2">
@@ -135,7 +138,7 @@ export default function SettingsPage() {
           <div key={t.id} className="px-4 py-3 space-y-2">
             <div className="flex items-center gap-2">
               <input className="input flex-1 font-medium" value={t.name} onChange={(e) => setTruck(i, 'name', e.target.value)} />
-              <button onClick={() => { if (confirm(`¿Quitar "${t.name}"?`)) setTrucks(trucks.filter((_, j) => j !== i)) }}
+              <button onClick={async () => { if (await ask(`¿Quitar "${t.name}"?\nDespués toca Guardar camiones.`, { okText: 'Quitar', danger: true })) setTrucks((list) => list.filter((_, j) => j !== i)) }}
                 className="w-8 h-8 text-gray-300 hover:text-red-500 text-xl leading-none">×</button>
             </div>
             <div className="grid grid-cols-3 gap-2">

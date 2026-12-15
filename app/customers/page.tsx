@@ -1,10 +1,12 @@
 'use client'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
+import { useConfirm } from '@/components/useConfirm'
 
 const empty = { name: '', phone: '', address: '', city_state_zip: '', email: '', notes: '' }
 
 export default function CustomersPage() {
+  const [ask, confirmDialog] = useConfirm()
   const [customers, setCustomers] = useState<any[]>([])
   const [form, setForm] = useState<any>(empty)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -50,7 +52,7 @@ export default function CustomersPage() {
   }
 
   async function del(id: string, name: string) {
-    if (!confirm(`Delete ${name}?`)) return
+    if (!(await ask(`¿Borrar el cliente "${name}"?\nSus facturas no se borran.`, { okText: 'Sí, borrar', danger: true }))) return
     await supabase.from('customers').delete().eq('id', id)
     load()
   }
@@ -59,6 +61,7 @@ export default function CustomersPage() {
 
   return (
     <div>
+      {confirmDialog}
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-2xl font-bold">Customers</h1>
         <button onClick={startAdd} className="bg-yellow-500 hover:bg-yellow-600 text-black font-semibold px-4 py-2 rounded">
