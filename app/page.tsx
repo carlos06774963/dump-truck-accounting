@@ -99,7 +99,13 @@ export default function Dashboard() {
     if (n.includes('regist')) return '🪪'
     return '🔔'
   }
-  const shortName = (name: string) => name.replace(/\(.*?\)/g, '').replace(/^pago de /i, '').replace(/ vence$/i, '').trim()
+  const shortName = (name: string) => {
+    const n = name.toLowerCase()
+    if (n.includes('insur') || n.includes('seguro')) return 'Insurance'
+    if (n.includes('road') || n.includes('2290')) return 'Road Tax'
+    if (n.includes('permit') || n.includes('permiso') || n.includes('mcp')) return 'Permit'
+    return name.replace(/\(.*?\)/g, '').replace(/^pago de /i, '').replace(/ vence$/i, '').trim()
+  }
   const lights: { icon: string; label: string; level: LightLevel; title?: string }[] = [
     ...trucks.map((t) => {
       const left = t.mileage && t.oil_mileage ? t.oil_interval - (t.mileage - t.oil_mileage) : null
