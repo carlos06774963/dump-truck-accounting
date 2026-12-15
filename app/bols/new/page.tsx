@@ -327,7 +327,8 @@ export default function NewBolPage() {
                 <h2 className="font-bold text-base">Select Customer</h2>
                 <button onClick={() => setShowPicker(false)} className="text-gray-400 text-sm">Cancel</button>
               </div>
-              {/* Search */}
+              {/* Search + list hidden while creating a new customer, so the form has room */}
+              {!showNewCustomer && <>
               <div className="px-4 pb-3">
                 <input ref={searchRef} className="w-full bg-gray-100 rounded-xl px-4 py-2.5 text-sm outline-none" placeholder="Search customers..."
                   value={pickerSearch} onChange={e => setPickerSearch(e.target.value)} />
@@ -348,6 +349,7 @@ export default function NewBolPage() {
                   <p className="text-center text-gray-400 py-6 text-sm">No customers found</p>
                 )}
               </div>
+              </>}
               {/* Actions */}
               {!showNewCustomer ? (
                 <div className="border-t divide-y divide-gray-100">
@@ -357,7 +359,7 @@ export default function NewBolPage() {
                     className="w-full py-4 text-center text-green-600 font-semibold text-base">Import From Address Book</button>
                 </div>
               ) : (
-                <div className="border-t px-4 py-4 space-y-2 overflow-y-auto" style={{ maxHeight: '60vh' }}>
+                <div className="border-t px-4 py-4 space-y-2 overflow-y-auto">
                   <p className="font-semibold text-sm">Nuevo cliente</p>
                   {([
                     ['name', 'Nombre o compañía *', 'text', 'name'],
