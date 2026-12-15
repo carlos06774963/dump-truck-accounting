@@ -59,7 +59,7 @@ export function WarningLight({ icon, label, level, title }: { icon: string; labe
 
 // ── Odometer digits ───────────────────────────────────────────────────────────
 export function Odometer({ value, digits = 4 }: { value: number; digits?: number }) {
-  const s = String(Math.max(0, Math.round(value))).padStart(digits, '0').slice(-Math.max(digits, String(Math.round(value)).length))
+  const s = String(Math.max(0, Math.round(value))).padStart(digits, '0')
   return (
     <div className="flex gap-0.5">
       {s.split('').map((d, i) => (
@@ -75,7 +75,7 @@ export function Lcd({ label, value, tone = 'amber' }: { label: string; value: st
   return (
     <div className="bg-black/60 border border-zinc-800 rounded-md px-2 py-1.5 min-w-0">
       <p className="text-[9px] uppercase tracking-widest text-zinc-500 truncate">{label}</p>
-      <p className={`font-mono text-sm font-bold ${color} truncate`} style={{ textShadow: '0 0 6px currentColor' }}>{value}</p>
+      <p className={`font-mono ${value.length > 10 ? 'text-[11px]' : 'text-sm'} font-bold ${color} whitespace-nowrap`} style={{ textShadow: '0 0 6px currentColor' }}>{value}</p>
     </div>
   )
 }
