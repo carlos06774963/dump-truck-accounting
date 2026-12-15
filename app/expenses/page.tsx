@@ -3,9 +3,11 @@ import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useConfirm } from '@/components/useConfirm'
 
-const CATEGORIES = ['Fuel', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Materials', 'Other']
+// Main expenses first. 'Fuel' stays the saved value (old expenses use it) but shows as "Gas".
+const CATEGORIES = ['Dompes', 'Fuel', 'Materials', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Other']
+const categoryLabel = (c: string) => (c === 'Fuel' ? 'Gas' : c)
 
-const empty = { date: new Date().toISOString().split('T')[0], category: 'Fuel', description: '', amount: '', truck_no: '1' }
+const empty = { date: new Date().toISOString().split('T')[0], category: 'Dompes', description: '', amount: '', truck_no: '1' }
 
 function groupByMonth(items: any[]) {
   const groups: Record<string, any[]> = {}
@@ -24,7 +26,7 @@ function monthLabel(key: string) {
 }
 
 const categoryIcon: Record<string, string> = {
-  Fuel: '⛽', Parts: '🔧', Mechanic: '🛠', Maintenance: '⚙️', Tires: '🔄',
+  Dompes: '🚛', Fuel: '⛽', Parts: '🔧', Mechanic: '🛠', Maintenance: '⚙️', Tires: '🔄',
   Insurance: '🛡', Registration: '📋', Tolls: '🛣', Wash: '🪣', Permits: '📄', Materials: '🪨', Other: '📦',
 }
 
@@ -134,7 +136,7 @@ export default function ExpensesPage() {
                   <div className="flex items-center gap-3 flex-1 min-w-0">
                     <span className="text-xl flex-shrink-0">{categoryIcon[e.category] || '📦'}</span>
                     <div className="min-w-0">
-                      <p className="font-semibold text-gray-900 truncate">{e.category}{e.truck_no ? ` · Truck ${e.truck_no}` : ''}</p>
+                      <p className="font-semibold text-gray-900 truncate">{categoryLabel(e.category)}{e.truck_no ? ` · Truck ${e.truck_no}` : ''}</p>
                       <p className="text-sm text-gray-400 truncate">{e.date}{e.description ? ` · ${e.description}` : ''}</p>
                     </div>
                   </div>
@@ -170,7 +172,7 @@ export default function ExpensesPage() {
                   {CATEGORIES.map((c) => (
                     <button key={c} onClick={() => set('category', c)}
                       className={`px-3 py-1.5 rounded-full text-sm font-medium border-2 transition-colors ${form.category === c ? 'border-gray-900 bg-gray-900 text-white' : 'border-gray-200 text-gray-600 hover:border-gray-400'}`}>
-                      {categoryIcon[c]} {c}
+                      {categoryIcon[c]} {categoryLabel(c)}
                     </button>
                   ))}
                 </div>

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
           },
           {
             type: 'text',
-            text: 'Extract information from this receipt or invoice and return ONLY a JSON object (no markdown): {"date":"YYYY-MM-DD","description":"short description","amount":0.00,"category":"one of: Fuel, Parts, Mechanic, Maintenance, Tires, Insurance, Registration, Tolls, Wash, Permits, Materials, Other"}',
+            text: 'Extract information from this receipt or invoice and return ONLY a JSON object (no markdown): {"date":"YYYY-MM-DD","description":"short description","amount":0.00,"category":"one of: Dompes (dump/disposal/landfill/dump-site fees or tickets), Fuel (gas/diesel), Materials, Parts, Mechanic, Maintenance, Tires, Insurance, Registration, Tolls, Wash, Permits, Materials, Other"}',
           },
         ],
       }],
