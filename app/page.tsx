@@ -132,6 +132,16 @@ export default function Dashboard() {
         <Link href="/bols/new" className="bg-yellow-500 hover:bg-yellow-600 text-black font-semibold px-4 py-2 rounded">+ New Invoice</Link>
       </div>
 
+      {/* Daily update — talk or type the whole day */}
+      <Link href="/update" className="flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-4 mb-4 shadow active:opacity-90">
+        <span className="text-3xl">🎤</span>
+        <span className="flex-1">
+          <span className="block font-bold text-lg leading-tight">Update del día</span>
+          <span className="block text-xs text-gray-300">Dime tus loads, gastos, cobros y millaje</span>
+        </span>
+        <span className="text-2xl text-yellow-400">›</span>
+      </Link>
+
       {/* Truck instrument cluster */}
       <TruckCluster
         owed={money(owed)} unpaidCount={unpaid.length}
