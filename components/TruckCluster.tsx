@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import type React from 'react'
 
 // ── Needle gauge (semicircle, 0 → 1) ──────────────────────────────────────────
 export function Gauge({ value, label, readout, zones = 'good-high' }: {
@@ -44,7 +45,26 @@ export function Gauge({ value, label, readout, zones = 'good-high' }: {
 
 // ── Warning light ─────────────────────────────────────────────────────────────
 export type LightLevel = 'off' | 'amber' | 'red'
-export function WarningLight({ icon, label, level, title }: { icon: string; label: string; level: LightLevel; title?: string }) {
+// Classic dashboard oil-pressure lamp (oil can with a drip)
+export function OilCanIcon({ className = 'w-7 h-7' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 64 40" className={className} fill="currentColor" aria-label="Aceite">
+      {/* spout */}
+      <path d="M44 15 L61 9 L62 12 L47 21 Z" />
+      {/* body */}
+      <path d="M14 14 H40 L47 21 L41 32 H14 Z" />
+      {/* cap */}
+      <rect x="22" y="9" width="8" height="5" rx="1" />
+      <rect x="19" y="7" width="14" height="3" rx="1.5" />
+      {/* handle */}
+      <path d="M14 16 H8 A5 5 0 0 0 3 21 V26 H7 V21 A1 1 0 0 1 8 20 H14 Z" />
+      {/* drip */}
+      <path d="M61 17 C61 17 58 21.5 58 23.5 A3 3 0 0 0 64 23.5 C64 21.5 61 17 61 17 Z" />
+    </svg>
+  )
+}
+
+export function WarningLight({ icon, label, level, title }: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }) {
   const style =
     level === 'red' ? 'bg-red-600/90 shadow-[0_0_12px_rgba(239,68,68,0.9)] animate-pulse' :
     level === 'amber' ? 'bg-amber-500/90 shadow-[0_0_10px_rgba(245,158,11,0.8)]' :
@@ -86,7 +106,7 @@ export function TruckCluster(props: {
   marginPct: number; collectedPct: number
   incomeMonth: string; expMonth: string; profitYear: string; profitYearNegative: boolean
   monthName: string; year: string; loadsMonth: number
-  lights: { icon: string; label: string; level: LightLevel; title?: string }[]
+  lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }[]
 }) {
   return (
     <div className="rounded-3xl p-4 mb-6 text-zinc-100 shadow-xl border-4 border-zinc-700"

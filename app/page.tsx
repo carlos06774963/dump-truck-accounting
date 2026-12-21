@@ -1,8 +1,9 @@
 'use client'
+import type React from 'react'
 import { useEffect, useState } from 'react'
 import { supabase } from '@/lib/supabase'
 import Link from 'next/link'
-import { TruckCluster, LightLevel } from '@/components/TruckCluster'
+import { TruckCluster, LightLevel, OilCanIcon } from '@/components/TruckCluster'
 import { Reminder, Truck, getReminders, getTrucks, daysUntil, nextDate, parseDay, saveSetting } from '@/lib/settings'
 import { useConfirm } from '@/components/useConfirm'
 
@@ -106,11 +107,11 @@ export default function Dashboard() {
     if (n.includes('permit') || n.includes('permiso') || n.includes('mcp')) return 'Permit'
     return name.replace(/\(.*?\)/g, '').replace(/^pago de /i, '').replace(/ vence$/i, '').trim()
   }
-  const lights: { icon: string; label: string; level: LightLevel; title?: string }[] = [
+  const lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }[] = [
     ...trucks.map((t) => {
       const left = t.mileage && t.oil_mileage ? t.oil_interval - (t.mileage - t.oil_mileage) : null
       const level: LightLevel = left === null ? 'off' : left <= 0 ? 'red' : left <= 1000 ? 'amber' : 'off'
-      return { icon: '🛢️', label: trucks.length > 1 ? `Aceite ${t.name.replace(/truck\s*/i, 'T')}` : 'Aceite', level, title: t.name }
+      return { icon: <OilCanIcon />, label: trucks.length > 1 ? `Aceite ${t.name.replace(/truck\s*/i, 'T')}` : 'Aceite', level, title: t.name }
     }),
     ...reminders.map((r) => {
       const d = daysUntil(r.date)
