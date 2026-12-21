@@ -57,8 +57,8 @@ export function RoundGauge({ value, size = 'big', ticks = [0, 25, 50, 75, 100], 
         {/* green LCD window */}
         {big && lcd && (
           <g>
-            <rect x={c - 26} y={c + 20} width="52" height="20" rx="3" fill="#021a06" stroke="#0b3d12" />
-            <text x={c} y={c + 34.5} textAnchor="middle" fontSize={lcd.length > 8 ? 9 : 11} fontWeight="700" fill="#4dff6a"
+            <rect x={c - 22} y={c + 29} width="44" height="18" rx="3" fill="#021a06" stroke="#0b3d12" />
+            <text x={c} y={c + 42} textAnchor="middle" fontSize={lcd.length > 8 ? 9 : 11} fontWeight="700" fill="#4dff6a"
               fontFamily="ui-monospace, Menlo, monospace" style={{ filter: 'drop-shadow(0 0 3px #22ff44)' }}>{lcd}</text>
           </g>
         )}
@@ -152,7 +152,7 @@ export function TruckCluster(props: {
         <RoundGauge size="small" value={props.incomeMonthPct ?? 0.5} ticks={['', '', '']} label="INGR" sub={props.incomeMonth} />
         <RoundGauge size="small" value={props.expMonthPct ?? 0} ticks={['', '', '']} label="GASTO" sub={props.expMonth} />
         <RoundGauge size="small" value={props.profitYearPct ?? 0.5} ticks={['', '', '']} label={props.year} sub={props.profitYear} />
-        <RoundGauge size="small" value={Math.min(1, props.loadsMonth / 40)} ticks={[0, 20, 40]} label="LOADS" sub={String(props.loadsMonth)} />
+        <RoundGauge size="small" value={Math.min(1, props.loadsMonth / 40)} ticks={['', '', '']} label="LOADS" sub={String(props.loadsMonth)} />
       </div>
       <div className="grid grid-cols-4 gap-2 mt-0.5 text-center">
         <p className="text-[9px] uppercase tracking-wide text-red-300/70">Ingresos {props.monthName}</p>
