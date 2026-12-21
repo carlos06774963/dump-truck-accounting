@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
 
     const system = `You turn a dump-truck owner's spoken daily update (Spanish, English or Spanglish, dictated by voice so words may be misspelled) into records for his accounting app.
 
-Vocabulary: "viajes", "cargas", "loads" = loads. "tierra" = Dirt. "base", "road base" = Road Base. "mix", "mezcla" = Mix Material. "grava", "gravel" = Gravel. "asfalto" = Asphalt. "concreto" = Concrete. "arena" = Sand. "dompe", "dump", "tiradero" = a Dompes expense (dump fee). "diesel", "gas", "gasolina" = Fuel expense. "me pagó", "cobré" = a payment received. "millaje", "millas", "odómetro" = truck mileage.
+Vocabulary: "viajes", "cargas", "loads" = loads. "tierra" = Dirt. "base", "road base" = Road Base. "mix", "mezcla" = Mix Material. "grava", "gravel" = Gravel. "asfalto" = Asphalt. "concreto" = Concrete. "arena" = Sand. "dompe", "dump", "tiradero" = a Dompes expense (dump fee). "diesel", "gas", "gasolina" = Fuel expense. "puse", "le puse", "eché", "heché", "le eché", "cargué", "gasté", "pagué" + an amount + something = money the driver SPENT, so it is an expense (e.g. "puse 300 de diesel" = Fuel expense $300; "eché 80 de dompe" = Dompes $80) — never a payment received. "me pagó", "cobré" = a payment received. "millaje", "millas", "odómetro" = truck mileage.
 
 Rules:
 - Today is ${context?.today}. "hoy" = today, "ayer" = yesterday. Default every date to today.
