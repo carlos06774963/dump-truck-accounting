@@ -127,10 +127,6 @@ export default function Dashboard() {
   return (
     <div className="max-w-lg mx-auto">
       {confirmDialog}
-      <div className="flex items-center justify-between mb-5">
-        <h1 className="text-2xl font-bold">Dashboard</h1>
-        <Link href="/bols/new" className="bg-yellow-500 hover:bg-yellow-600 text-black font-semibold px-4 py-2 rounded">+ New Invoice</Link>
-      </div>
 
       {/* Daily update — talk or type the whole day */}
       <Link href="/update" className="flex items-center gap-3 bg-gray-900 text-white rounded-2xl px-4 py-4 mb-4 shadow active:opacity-90">

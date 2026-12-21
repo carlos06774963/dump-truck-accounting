@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   title: "Precision Care — Accounting",
   description: "Dump truck accounting system",
   // Name under the icon when added to the iPhone home screen
-  appleWebApp: { capable: true, title: "Precision Care", statusBarStyle: "default" },
+  appleWebApp: { capable: true, title: "Precision Care", statusBarStyle: "black" },
 };
 
 export default function RootLayout({
