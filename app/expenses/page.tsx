@@ -79,6 +79,10 @@ export default function ExpensesPage() {
       const res = await fetch('/api/scan-receipt', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ imageUrl: urlData.publicUrl }) })
       const data = await res.json()
       supabase.storage.from('photoscanning').remove([path])
+      if (data.error === 'not_receipt') {
+        alert(`Esa foto no parece un recibo${data.what ? ` (se ve: ${data.what})` : ''}.\n\nTómale foto al recibo e inténtalo otra vez.`)
+        setScanning(false); return
+      }
       if (data.error) { alert('Scan failed: ' + data.error); setScanning(false); return }
       setForm((f: any) => ({ ...f, ...data, amount: String(data.amount || '') }))
     } catch (e) { alert('Failed to scan image.') }

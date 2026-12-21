@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
           },
           {
             type: 'text',
-            text: 'Extract information from this receipt or invoice and return ONLY a JSON object (no markdown): {"date":"YYYY-MM-DD","description":"short description","amount":0.00,"category":"one of: Dompes (dump/disposal/landfill/dump-site fees or tickets), Fuel (gas/diesel), Materials, Parts, Mechanic, Maintenance, Tires, Insurance, Registration, Tolls, Wash, Permits, Materials, Other"}',
+            text: 'First decide if this photo is a receipt, invoice or bill for a purchase or expense. If it is NOT (for example a car dashboard, a person, a street, or too blurry to read), return ONLY {"is_receipt":false,"what_it_is":"short description in Spanish"}. Otherwise extract information from this receipt or invoice and return ONLY a JSON object (no markdown): {"is_receipt":true,"date":"YYYY-MM-DD","description":"short description","amount":0.00,"category":"one of: Dompes (dump/disposal/landfill/dump-site fees or tickets), Fuel (gas/diesel), Materials, Parts, Mechanic, Maintenance, Tires, Insurance, Registration, Tolls, Wash, Permits, Materials, Other"}',
           },
         ],
       }],
@@ -31,7 +31,11 @@ export async function POST(req: NextRequest) {
     const text = response.content[0].type === 'text' ? response.content[0].text : ''
     const jsonMatch = text.match(/\{[\s\S]*\}/)
     if (!jsonMatch) return NextResponse.json({ error: 'Could not read the receipt' }, { status: 500 })
-    return NextResponse.json(JSON.parse(jsonMatch[0]))
+    const data = JSON.parse(jsonMatch[0])
+    if (data.is_receipt === false) {
+      return NextResponse.json({ error: 'not_receipt', what: data.what_it_is || '' }, { status: 422 })
+    }
+    return NextResponse.json(data)
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
   }

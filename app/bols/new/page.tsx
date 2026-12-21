@@ -181,6 +181,10 @@ export default function NewBolPage() {
       })
       const data = await res.json()
       supabase.storage.from('photoscanning').remove([path]).catch(() => {})
+      if (data.error === 'not_ticket') {
+        alert(`Esa foto no parece un ticket${data.what ? ` (se ve: ${data.what})` : ''}.\n\nTómale foto al ticket o bill of lading e inténtalo otra vez.`)
+        setScanning(false); return
+      }
       if (data.error) { alert('Scan failed: ' + data.error); setScanning(false); return }
       const loads = Array.isArray(data.loads) ? data.loads.length : (typeof data.loads === 'number' ? data.loads : null)
       // Use the scanned photo as the attached BOL photo — no need to take it twice
