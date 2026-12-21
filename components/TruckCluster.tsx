@@ -2,101 +2,120 @@
 import Link from 'next/link'
 import type React from 'react'
 
-// ── Needle gauge (semicircle, 0 → 1) ──────────────────────────────────────────
-export function Gauge({ value, label, readout, zones = 'good-high' }: {
-  value: number; label: string; readout: string; zones?: 'good-high'
+// Kenworth-at-night look: black panel, red-backlit round gauges, red needles,
+// green LCD windows, blue stereo display.
+
+const RED = '#ff2d2d'
+const clamp01 = (v: number) => Math.max(0, Math.min(1, isFinite(v) ? v : 0))
+
+// ── Round gauge with red glowing bezel ────────────────────────────────────────
+// Sweep of 270°, from lower-left (0) to lower-right (1), like a real dash gauge.
+export function RoundGauge({ value, size = 'big', ticks = [0, 25, 50, 75, 100], label, lcd, sub }: {
+  value: number; size?: 'big' | 'small'; ticks?: (number | string)[]; label: string; lcd?: string; sub?: string
 }) {
-  const v = Math.max(0, Math.min(1, isFinite(value) ? value : 0))
-  const cx = 60, cy = 60, r = 46
-  const pt = (f: number, rad = r) => {
-    const a = Math.PI * (1 - f)
-    return [cx + rad * Math.cos(a), cy - rad * Math.sin(a)]
+  const v = clamp01(value)
+  const big = size === 'big'
+  const S = 120, c = 60, R = 54
+  const START = 225, SWEEP = 270 // degrees, measured clockwise from 12 o'clock
+  const at = (f: number, r: number) => {
+    const a = ((START + SWEEP * f) % 360) * Math.PI / 180
+    return [c + r * Math.sin(a), c - r * Math.cos(a)]
   }
-  const arc = (f0: number, f1: number) => {
-    const [x0, y0] = pt(f0), [x1, y1] = pt(f1)
-    return `M ${x0} ${y0} A ${r} ${r} 0 0 1 ${x1} ${y1}`
-  }
-  const [nx, ny] = pt(v, r - 8)
-  const needleColor = v < 0.33 ? '#ef4444' : v < 0.66 ? '#f59e0b' : '#22c55e'
+  const n = ticks.length - 1
+  const minor = n * 5
+  const [nx, ny] = at(v, big ? 44 : 42)
+  const [tx, ty] = at(v, -8)
   return (
-    <div className="flex flex-col items-center">
-      <svg viewBox="0 0 120 72" className="w-full max-w-[150px]">
-        {/* red / amber / green zones */}
-        <path d={arc(0, 0.33)} stroke="#7f1d1d" strokeWidth="7" fill="none" />
-        <path d={arc(0.335, 0.66)} stroke="#78350f" strokeWidth="7" fill="none" />
-        <path d={arc(0.665, 1)} stroke="#14532d" strokeWidth="7" fill="none" />
-        {/* lit portion */}
-        {v > 0.005 && <path d={arc(0, v)} stroke={needleColor} strokeWidth="7" fill="none" strokeLinecap="round"
-          style={{ filter: `drop-shadow(0 0 3px ${needleColor})` }} />}
-        {/* ticks */}
-        {Array.from({ length: 11 }, (_, i) => {
-          const [x0, y0] = pt(i / 10, r - 7), [x1, y1] = pt(i / 10, r - (i % 5 === 0 ? 14 : 11))
-          return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#a1a1aa" strokeWidth={i % 5 === 0 ? 1.6 : 0.8} />
+    <div className="flex flex-col items-center min-w-0">
+      <svg viewBox={`0 0 ${S} ${S}`} className={big ? 'w-full max-w-[170px]' : 'w-full max-w-[84px]'}>
+        <defs>
+          <radialGradient id="face" cx="50%" cy="45%" r="60%">
+            <stop offset="0%" stopColor="#1a0606" />
+            <stop offset="70%" stopColor="#070101" />
+            <stop offset="100%" stopColor="#000" />
+          </radialGradient>
+        </defs>
+        {/* glowing red bezel */}
+        <circle cx={c} cy={c} r={R + 3} fill="none" stroke={RED} strokeWidth="2.5" opacity="0.9"
+          style={{ filter: `drop-shadow(0 0 5px ${RED}) drop-shadow(0 0 10px rgba(255,0,0,0.6))` }} />
+        <circle cx={c} cy={c} r={R} fill="url(#face)" />
+        {/* minor + major ticks */}
+        {Array.from({ length: minor + 1 }, (_, i) => {
+          const f = i / minor, major = i % 5 === 0
+          const [x0, y0] = at(f, R - 4), [x1, y1] = at(f, R - (major ? 12 : 8))
+          return <line key={i} x1={x0} y1={y0} x2={x1} y2={y1} stroke="#f5f5f5" strokeWidth={major ? 2 : 1} opacity={major ? 1 : 0.8} />
         })}
-        {/* needle */}
-        <line x1={cx} y1={cy} x2={nx} y2={ny} stroke="#f4f4f5" strokeWidth="2.2" strokeLinecap="round" />
-        <circle cx={cx} cy={cy} r="4.5" fill="#27272a" stroke="#f4f4f5" strokeWidth="1.5" />
+        {/* numbers */}
+        {ticks.map((t, i) => {
+          const [x, y] = at(i / n, R - (big ? 22 : 24))
+          return <text key={i} x={x} y={y + (big ? 3.5 : 4)} textAnchor="middle" fontSize={big ? 10 : 12} fontWeight="700"
+            fill="#f5f5f5" fontFamily="Arial, Helvetica, sans-serif">{t}</text>
+        })}
+        {/* label on the face */}
+        {!big && <text x={c} y={c + 26} textAnchor="middle" fontSize="11" fontWeight="700" fill="#f5f5f5"
+          fontFamily="Arial, Helvetica, sans-serif" letterSpacing="0.5">{label}</text>}
+        {/* green LCD window */}
+        {big && lcd && (
+          <g>
+            <rect x={c - 26} y={c + 20} width="52" height="20" rx="3" fill="#021a06" stroke="#0b3d12" />
+            <text x={c} y={c + 34.5} textAnchor="middle" fontSize={lcd.length > 8 ? 9 : 11} fontWeight="700" fill="#4dff6a"
+              fontFamily="ui-monospace, Menlo, monospace" style={{ filter: 'drop-shadow(0 0 3px #22ff44)' }}>{lcd}</text>
+          </g>
+        )}
+        {/* red needle */}
+        <line x1={tx} y1={ty} x2={nx} y2={ny} stroke={RED} strokeWidth={big ? 3.2 : 3.6} strokeLinecap="round"
+          style={{ filter: `drop-shadow(0 0 3px ${RED})` }} />
+        <circle cx={c} cy={c} r={big ? 7 : 8} fill="#120303" stroke={RED} strokeWidth="1.5" />
       </svg>
-      <p className="font-mono text-lg font-bold text-zinc-100 -mt-1 leading-none">{readout}</p>
-      <p className="text-[10px] uppercase tracking-widest text-zinc-400 mt-1">{label}</p>
+      {big && <p className="text-[10px] uppercase tracking-widest text-red-300/80 mt-1">{label}</p>}
+      {sub && <p className={`font-mono font-bold text-zinc-100 leading-tight ${big ? 'text-sm' : 'text-[11px]'} whitespace-nowrap`}>{sub}</p>}
     </div>
   )
 }
 
-// ── Warning light ─────────────────────────────────────────────────────────────
-export type LightLevel = 'off' | 'amber' | 'red'
-// Classic dashboard oil-pressure lamp (oil can with a drip)
+// ── Classic dashboard oil-pressure lamp (oil can with a drip) ─────────────────
 export function OilCanIcon({ className = 'w-7 h-7' }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 40" className={className} fill="currentColor" aria-label="Aceite">
-      {/* spout */}
       <path d="M44 15 L61 9 L62 12 L47 21 Z" />
-      {/* body */}
       <path d="M14 14 H40 L47 21 L41 32 H14 Z" />
-      {/* cap */}
       <rect x="22" y="9" width="8" height="5" rx="1" />
       <rect x="19" y="7" width="14" height="3" rx="1.5" />
-      {/* handle */}
       <path d="M14 16 H8 A5 5 0 0 0 3 21 V26 H7 V21 A1 1 0 0 1 8 20 H14 Z" />
-      {/* drip */}
       <path d="M61 17 C61 17 58 21.5 58 23.5 A3 3 0 0 0 64 23.5 C64 21.5 61 17 61 17 Z" />
     </svg>
   )
 }
 
+// ── Telltale (warning light): just a glowing symbol, like a real dash ─────────
+export type LightLevel = 'off' | 'amber' | 'red'
 export function WarningLight({ icon, label, level, title }: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }) {
-  const style =
-    level === 'red' ? 'bg-red-600/90 shadow-[0_0_12px_rgba(239,68,68,0.9)] animate-pulse' :
-    level === 'amber' ? 'bg-amber-500/90 shadow-[0_0_10px_rgba(245,158,11,0.8)]' :
-    'bg-zinc-800 opacity-40 grayscale'
+  const color = level === 'red' ? '#ff3b30' : level === 'amber' ? '#ffb000' : '#3f3f46'
   return (
-    <div className="flex flex-col items-center gap-1 min-w-0" title={title}>
-      <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${style}`}>{icon}</div>
-      <p className={`text-[9px] uppercase tracking-wide truncate max-w-[64px] ${level === 'off' ? 'text-zinc-500' : 'text-zinc-200'}`}>{label}</p>
+    <div className="flex flex-col items-center gap-0.5 min-w-0" title={title}>
+      <div className={`h-8 flex items-center justify-center text-2xl ${level === 'red' ? 'animate-pulse' : ''}`}
+        style={{ color, filter: level === 'off' ? 'grayscale(1) brightness(0.45)' : `drop-shadow(0 0 6px ${color})` }}>
+        {icon}
+      </div>
+      <p className="text-[9px] uppercase tracking-wide truncate max-w-[64px]" style={{ color: level === 'off' ? '#52525b' : color }}>{label}</p>
     </div>
   )
 }
 
-// ── Odometer digits ───────────────────────────────────────────────────────────
-export function Odometer({ value, digits = 4 }: { value: number; digits?: number }) {
-  const s = String(Math.max(0, Math.round(value))).padStart(digits, '0')
+// ── Blue stereo-style display ─────────────────────────────────────────────────
+function Stereo({ owed, unpaidCount }: { owed: string; unpaidCount: number }) {
   return (
-    <div className="flex gap-0.5">
-      {s.split('').map((d, i) => (
-        <span key={i} className="w-5 h-7 flex items-center justify-center bg-zinc-950 border border-zinc-700 rounded-sm font-mono text-base font-bold text-zinc-100 shadow-inner">{d}</span>
-      ))}
-    </div>
-  )
-}
-
-// ── Digital readout (amber LCD) ───────────────────────────────────────────────
-export function Lcd({ label, value, tone = 'amber' }: { label: string; value: string; tone?: 'amber' | 'green' | 'red' }) {
-  const color = tone === 'green' ? 'text-green-400' : tone === 'red' ? 'text-red-400' : 'text-amber-400'
-  return (
-    <div className="bg-black/60 border border-zinc-800 rounded-md px-2 py-1.5 min-w-0">
-      <p className="text-[9px] uppercase tracking-widest text-zinc-500 truncate">{label}</p>
-      <p className={`font-mono ${value.length > 10 ? 'text-[11px]' : 'text-sm'} font-bold ${color} whitespace-nowrap`} style={{ textShadow: '0 0 6px currentColor' }}>{value}</p>
-    </div>
+    <Link href="/invoices" className="flex items-center gap-3 rounded-lg px-3 py-2 mb-4 border border-zinc-800 bg-gradient-to-b from-zinc-900 to-black active:opacity-80">
+      {/* knob */}
+      <div className="w-10 h-10 rounded-full flex-shrink-0 border-2 border-sky-400 bg-black"
+        style={{ boxShadow: '0 0 8px #38bdf8, inset 0 0 6px #0ea5e9' }} />
+      <div className="flex-1 min-w-0 rounded bg-[#030b14] border border-sky-900 px-2 py-1">
+        <p className="text-[9px] uppercase tracking-[0.2em] text-sky-400/70">Te deben · {unpaidCount} sin pagar</p>
+        <p className="font-mono text-xl font-bold tracking-wider text-sky-100 truncate"
+          style={{ textShadow: '0 0 6px #38bdf8, 0 0 12px #0284c7' }}>{owed}</p>
+      </div>
+      <span className="text-sky-400 text-xl flex-shrink-0" style={{ textShadow: '0 0 6px #38bdf8' }}>›</span>
+    </Link>
   )
 }
 
@@ -106,37 +125,40 @@ export function TruckCluster(props: {
   marginPct: number; collectedPct: number
   incomeMonth: string; expMonth: string; profitYear: string; profitYearNegative: boolean
   monthName: string; year: string; loadsMonth: number
+  // 0 → 1 needle positions for the small gauges
+  incomeMonthPct?: number; expMonthPct?: number; profitYearPct?: number
   lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }[]
 }) {
   return (
-    <div className="rounded-3xl p-4 mb-6 text-zinc-100 shadow-xl border-4 border-zinc-700"
-      style={{ background: 'radial-gradient(ellipse at 50% 0%, #3f3f46 0%, #18181b 55%, #09090b 100%)' }}>
+    <div className="rounded-3xl p-4 mb-6 text-zinc-100 shadow-2xl border border-zinc-800"
+      style={{ background: 'radial-gradient(ellipse at 50% 30%, #0c0c0c 0%, #050505 60%, #000 100%)' }}>
 
       {/* Warning lights */}
-      <div className="flex justify-around mb-4">
+      <div className="flex justify-around mb-3">
         {props.lights.map((l, i) => <WarningLight key={i} {...l} />)}
       </div>
 
-      {/* Gauges + center LCD */}
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-        <Gauge value={props.marginPct} label={`Margen ${props.monthName}`} readout={`${Math.round(Math.max(0, props.marginPct) * 100)}%`} />
-        <Link href="/invoices" className="flex flex-col items-center bg-black/70 border border-amber-900/60 rounded-xl px-3 py-2 hover:border-amber-600">
-          <p className="text-[9px] uppercase tracking-widest text-amber-200/70">Te deben</p>
-          <p className="font-mono text-xl font-bold text-amber-400 leading-tight" style={{ textShadow: '0 0 8px rgba(251,191,36,0.8)' }}>{props.owed}</p>
-          <p className="text-[9px] text-amber-200/60">{props.unpaidCount} sin pagar ›</p>
-        </Link>
-        <Gauge value={props.collectedPct} label="Cobrado" readout={`${Math.round(props.collectedPct * 100)}%`} />
+      {/* Stereo display */}
+      <Stereo owed={props.owed} unpaidCount={props.unpaidCount} />
+
+      {/* Two big gauges */}
+      <div className="grid grid-cols-2 gap-4">
+        <RoundGauge value={props.marginPct} label={`Margen ${props.monthName}`} lcd={`${Math.round(Math.max(0, props.marginPct) * 100)}%`} />
+        <RoundGauge value={props.collectedPct} label="Cobrado" lcd={`${Math.round(props.collectedPct * 100)}%`} />
       </div>
 
-      {/* Digital readouts + odometer */}
-      <div className="grid grid-cols-3 gap-1.5 mt-4">
-        <Lcd label={`Ingresos ${props.monthName}`} value={props.incomeMonth} tone="green" />
-        <Lcd label={`Gastos ${props.monthName}`} value={props.expMonth} tone="red" />
-        <Lcd label={`Ganancia ${props.year}`} value={props.profitYear} tone={props.profitYearNegative ? 'red' : 'green'} />
+      {/* Row of small gauges */}
+      <div className="grid grid-cols-4 gap-2 mt-4">
+        <RoundGauge size="small" value={props.incomeMonthPct ?? 0.5} ticks={['', '', '']} label="INGR" sub={props.incomeMonth} />
+        <RoundGauge size="small" value={props.expMonthPct ?? 0} ticks={['', '', '']} label="GASTO" sub={props.expMonth} />
+        <RoundGauge size="small" value={props.profitYearPct ?? 0.5} ticks={['', '', '']} label={props.year} sub={props.profitYear} />
+        <RoundGauge size="small" value={Math.min(1, props.loadsMonth / 40)} ticks={[0, 20, 40]} label="LOADS" sub={String(props.loadsMonth)} />
       </div>
-      <div className="flex items-center justify-center gap-2 mt-3">
-        <p className="text-[10px] uppercase tracking-widest text-zinc-400">Loads {props.monthName}</p>
-        <Odometer value={props.loadsMonth} />
+      <div className="grid grid-cols-4 gap-2 mt-0.5 text-center">
+        <p className="text-[9px] uppercase tracking-wide text-red-300/70">Ingresos {props.monthName}</p>
+        <p className="text-[9px] uppercase tracking-wide text-red-300/70">Gastos {props.monthName}</p>
+        <p className="text-[9px] uppercase tracking-wide text-red-300/70">Ganancia {props.year}</p>
+        <p className="text-[9px] uppercase tracking-wide text-red-300/70">Loads {props.monthName}</p>
       </div>
     </div>
   )

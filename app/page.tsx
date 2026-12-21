@@ -139,6 +139,9 @@ export default function Dashboard() {
         incomeMonth={money(incomeMonth)} expMonth={money(expMonth)}
         profitYear={money(incomeYear - expYear)} profitYearNegative={incomeYear - expYear < 0}
         monthName={monthName} year={yr} loadsMonth={loadsMonth}
+        incomeMonthPct={incomeYear > 0 ? incomeMonth / (2 * incomeYear / (new Date().getMonth() + 1)) : 0}
+        expMonthPct={incomeMonth > 0 ? expMonth / incomeMonth : (expMonth > 0 ? 1 : 0)}
+        profitYearPct={incomeYear > 0 ? (incomeYear - expYear) / incomeYear : 0}
         lights={lights}
       />
 
