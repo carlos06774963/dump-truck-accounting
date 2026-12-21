@@ -1,5 +1,5 @@
 'use client'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
 import { getBusiness, getMaterials, getTrucks, saveSetting, toDay, Truck } from '@/lib/settings'
@@ -76,7 +76,39 @@ export default function UpdatePage() {
     return { parts, left: Math.round(left * 100) / 100 }
   }
 
+  // ── Dictation (Safari / Chrome speech recognition) ──
+  const [listening, setListening] = useState(false)
+  const recRef = useRef<any>(null)
+  function startDictation() {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+    if (!SR) {
+      alert('Este navegador no deja dictar desde la app. Toca el cuadro de texto y usa el 🎤 del teclado.')
+      return
+    }
+    const rec = new SR()
+    rec.lang = 'es-US'
+    rec.continuous = true
+    rec.interimResults = true
+    const base = text ? text.trim() + ' ' : ''
+    rec.onresult = (ev: any) => {
+      let said = ''
+      for (let i = 0; i < ev.results.length; i++) said += ev.results[i][0].transcript
+      setText(base + said)
+    }
+    rec.onerror = (ev: any) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') alert('Dale permiso al micrófono: Ajustes › Safari › Micrófono › Permitir.')
+      setListening(false)
+    }
+    rec.onend = () => setListening(false)
+    recRef.current = rec
+    rec.start()
+    setListening(true)
+  }
+  function stopDictation() { recRef.current?.stop(); setListening(false) }
+
   async function understand() {
+    if (listening) stopDictation()
+    if (!text.trim()) { alert('Primero toca 🎤 Dictar y cuéntame tu día.'); return }
     setBusy(true); setSavedDay(null)
     try {
       const res = await fetch('/api/parse-update', {
@@ -172,16 +204,24 @@ export default function UpdatePage() {
         <span className="w-20" />
       </div>
 
-      {/* Talk or type */}
+      {/* Talk or type — buttons above the box so the keyboard never covers them */}
       <div className="bg-white rounded-2xl shadow-sm p-4 mb-4">
-        <p className="text-sm text-gray-600 mb-2">Toca el cuadro y luego el <b>🎤 micrófono</b> del teclado. Cuéntame tu día como se lo dirías a alguien:</p>
-        <textarea className="input min-h-[130px] text-base" value={text} onChange={(e) => setText(e.target.value)}
+        <div className="flex gap-2 mb-3">
+          <button type="button" onClick={listening ? stopDictation : startDictation}
+            className={`flex-[3] rounded-xl py-4 text-lg font-bold text-white active:scale-[0.98] ${listening ? 'bg-red-600 animate-pulse' : 'bg-gray-900'}`}>
+            {listening ? '⏹ Parar' : '🎤 Dictar'}
+          </button>
+          <button type="button" onClick={understand} disabled={busy}
+            className="flex-[2] rounded-xl py-4 text-base font-bold bg-yellow-500 text-black active:scale-[0.98] disabled:opacity-60">
+            {busy ? 'Revisando…' : 'Revisar ›'}
+          </button>
+        </div>
+        <p className="text-xs text-gray-500 mb-2">
+          {listening ? 'Te estoy escuchando… habla normal. Toca ⏹ Parar cuando termines.' : 'Toca 🎤 Dictar y cuéntame tu día. También puedes escribir aquí:'}
+        </p>
+        <textarea className="input min-h-[120px] text-base" value={text} onChange={(e) => setText(e.target.value)}
           placeholder="Hoy hice 3 viajes de tierra a 400 para Hafco de 290 Strada Corta, gasté 120 de diesel y 60 de dompe, me pagó Tex 1100 por transfer, millaje 989,350" />
-        <button onClick={understand} disabled={busy || !text.trim()}
-          className="w-full mt-3 bg-yellow-500 disabled:opacity-50 text-black font-bold rounded-xl py-3 text-base">
-          {busy ? 'Entendiendo…' : 'Entender ›'}
-        </button>
-        {!p && <button onClick={() => setP(blank())} className="w-full mt-2 text-sm text-gray-500 underline">o llenarlo a mano</button>}
+        {!p && <button type="button" onClick={() => setP(blank())} className="w-full mt-2 text-sm text-gray-500 underline">o llenarlo a mano</button>}
       </div>
 
       {/* Review */}
