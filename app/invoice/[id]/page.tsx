@@ -8,7 +8,7 @@ const money = (n: number) => '$' + (n || 0).toLocaleString('en-US', { minimumFra
 const usDate = (d?: string) => {
   if (!d) return '—'
   const [y, m, day] = d.slice(0, 10).split('-').map(Number)
-  return new Date(y, m - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return new Date(y, m - 1, day).toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' })
 }
 const titleCase = (s: string) => s.replace(/\s+/g, ' ').trim().replace(/\b([a-z])/g, (c) => c.toUpperCase())
 
@@ -62,19 +62,19 @@ export default function PublicInvoicePage() {
         {/* Header band */}
         <div className="bg-[#0e0e10] text-white px-6 py-6 sm:px-10 relative overflow-hidden">
           <TruckMark className="absolute -right-4 -bottom-3 w-48 text-white/[0.06]" />
-          <div className="relative flex items-start justify-between gap-4">
+          <div className="relative flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
             <div className="flex items-center gap-3">
               <span className="w-12 h-12 rounded-full border-2 border-[#e8392f] text-[#e8392f] flex items-center justify-center flex-shrink-0">
                 <TruckMark className="w-8" />
               </span>
               <div>
-                <p className="font-bold text-xl tracking-[0.15em] uppercase leading-tight">{B.name}</p>
+                <p className="font-bold text-lg sm:text-xl tracking-[0.12em] uppercase leading-tight">{B.name}</p>
                 <p className="text-[11px] text-gray-400 tracking-widest uppercase mt-0.5">Dump truck hauling</p>
               </div>
             </div>
-            <div className="text-right">
+            <div className="flex items-baseline gap-3 sm:block sm:text-right">
               <p className="text-2xl font-light tracking-[0.2em] text-[#e8392f]">INVOICE</p>
-              {bol.bill_no && <p className="text-sm text-gray-300 mt-0.5"># {bol.bill_no}</p>}
+              {bol.bill_no && <p className="text-sm text-gray-300 sm:mt-0.5"># {bol.bill_no}</p>}
             </div>
           </div>
           <div className="relative h-0.5 w-20 bg-[#e8392f] mt-4" />
