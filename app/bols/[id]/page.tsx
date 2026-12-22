@@ -254,7 +254,7 @@ export default function BolDetailPage() {
 
       {/* Action bar — VER / SEND / PAYMENTS */}
       <div className="flex border-b border-gray-200 mb-5">
-        <a href={'/invoice/' + id + '?preview=1'} target="_blank" className="flex-1 flex flex-col items-center py-3 gap-1 text-gray-600 hover:bg-gray-50 border-r border-gray-200">
+        <a href={'/invoice/' + id + '?preview=1'} className="flex-1 flex flex-col items-center py-3 gap-1 text-gray-600 hover:bg-gray-50 border-r border-gray-200">
           <span className="text-xl">📄</span>
           <span className="text-xs font-semibold tracking-wide">VER</span>
         </a>

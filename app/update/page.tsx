@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { supabase } from '@/lib/supabase'
-import { getBusiness, getMaterials, getTrucks, saveSetting, toDay, Truck } from '@/lib/settings'
+import { getBusiness, getMaterials, getTrucks, nextInvoiceNo, saveSetting, toDay, Truck } from '@/lib/settings'
 
 const EXPENSE_CATEGORIES = ['Dompes', 'Fuel', 'Materials', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Other']
 const catLabel = (c: string) => (c === 'Fuel' ? 'Gas' : c)
@@ -147,7 +147,7 @@ export default function UpdatePage() {
         const total = Math.round(inv.loads * inv.rate * 100) / 100
         const commission = total * (Number(inv.commission_pct) || 0) / 100
         const { data: bol, error } = await supabase.from('bills_of_lading').insert({
-          bill_no: inv.ticket_no || '', date: inv.date || today, truck_no: '1',
+          bill_no: inv.ticket_no || await nextInvoiceNo(), date: inv.date || today, truck_no: '1',
           principal_carrier_name: inv.customer.trim(), underlying_carrier: business,
           shipper_address: inv.address, point_of_origin: inv.address,
           billing_method: 'PER LOAD', rate: inv.rate, total_charges: total, status: 'draft',

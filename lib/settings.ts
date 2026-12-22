@@ -115,3 +115,14 @@ export function nextDate(s: string, repeat: Repeat): string {
 export function newId() {
   return Math.random().toString(36).slice(2, 10)
 }
+
+// ── Invoice numbers: continue the Joist numbering (J852 → 853, 854…) ─────────
+export async function nextInvoiceNo(): Promise<string> {
+  const { data } = await supabase.from('bills_of_lading').select('bill_no')
+  let max = 0
+  for (const r of data || []) {
+    const m = String(r.bill_no || '').trim().match(/^J?(\d{1,5})$/i)
+    if (m) max = Math.max(max, parseInt(m[1], 10))
+  }
+  return String(max + 1)
+}

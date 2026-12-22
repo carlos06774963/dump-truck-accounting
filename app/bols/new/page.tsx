@@ -1,7 +1,7 @@
 'use client'
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
-import { DEFAULT_MATERIALS, getMaterials, getBusiness, rememberMaterial } from '@/lib/settings'
+import { DEFAULT_MATERIALS, getMaterials, getBusiness, rememberMaterial, nextInvoiceNo } from '@/lib/settings'
 import { useConfirm } from '@/components/useConfirm'
 
 
@@ -226,7 +226,7 @@ export default function NewBolPage() {
     setSaving(true)
     const hadPhoto = /has_photo:true/.test(editing?.notes || '')
     const record = {
-      bill_no: form.bill_no,
+      bill_no: form.bill_no.trim() || await nextInvoiceNo(),
       date: form.date,
       truck_no: form.truck_no,
       principal_carrier_name: carrierName,

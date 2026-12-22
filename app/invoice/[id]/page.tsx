@@ -28,9 +28,11 @@ export default function PublicInvoicePage() {
   const { id } = useParams()
   const [bol, setBol] = useState<any>(null)
   const [error, setError] = useState(false)
+  const [owner, setOwner] = useState(false)
 
   useEffect(() => {
     if (!id) return
+    setOwner(new URLSearchParams(window.location.search).get('preview') === '1')
     fetch('/api/invoice/' + id + (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('preview') ? '?preview=1' : ''))
       .then((r) => r.json())
       .then((data) => { if (data.error) setError(true); else setBol(data) })
@@ -57,6 +59,15 @@ export default function PublicInvoicePage() {
 
   return (
     <div className="min-h-screen bg-gray-200 sm:py-8 print:bg-white print:py-0">
+      {/* Only the owner (opened from the app) sees this bar — customers never do */}
+      {owner && (
+        <div className="max-w-2xl mx-auto flex items-center gap-2 mb-3 print:hidden">
+          <button onClick={() => (history.length > 1 ? history.back() : (location.href = '/bols/' + id))}
+            className="bg-[#0e0e10] text-white font-semibold rounded-lg px-4 py-2.5 text-sm">‹ Volver a la app</button>
+          <a href="/" className="text-sm text-gray-600 underline px-2">Dashboard</a>
+          <span className="ml-auto text-xs text-gray-500">Así lo ve tu cliente</span>
+        </div>
+      )}
       <div className="max-w-2xl mx-auto bg-white sm:rounded-xl shadow-xl overflow-hidden print:shadow-none">
 
         {/* Header band */}
@@ -74,7 +85,7 @@ export default function PublicInvoicePage() {
             </div>
             <div className="flex items-baseline gap-3 sm:block sm:text-right">
               <p className="text-2xl font-light tracking-[0.2em] text-[#e8392f]">INVOICE</p>
-              {bol.bill_no && <p className="text-sm text-gray-300 sm:mt-0.5"># {bol.bill_no}</p>}
+              {bol.bill_no && <p className="text-sm text-gray-300 sm:mt-0.5"># {String(bol.bill_no).replace(/^J(?=\d+$)/, '')}</p>}
             </div>
           </div>
           <div className="relative h-0.5 w-20 bg-[#e8392f] mt-4" />
