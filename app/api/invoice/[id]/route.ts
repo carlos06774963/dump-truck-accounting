@@ -26,5 +26,12 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   }
 
   const { data: biz } = await supabase.from('app_settings').select('value').eq('key', 'business').maybeSingle()
-  return NextResponse.json({ ...data, _business: biz?.value || null })
+  // Customer's own contact info + what has been paid, for Bill To and Balance Due
+  const name = (data.principal_carrier_name || '').trim()
+  const [{ data: custs }, { data: pays }] = await Promise.all([
+    supabase.from('customers').select('name,address,city_state_zip,phone,email').ilike('name', name || '__none__'),
+    supabase.from('payments').select('amount').eq('bol_id', id),
+  ])
+  const paid = (pays || []).reduce((s: number, p: any) => s + Number(p.amount || 0), 0)
+  return NextResponse.json({ ...data, _business: biz?.value || null, _customer: custs?.[0] || null, _paid: paid })
 }
