@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import { getBusiness, getMaterials, getTrucks, nextInvoiceNo, saveSetting, toDay, Truck } from '@/lib/settings'
 
 const EXPENSE_CATEGORIES = ['Dompes', 'Fuel', 'Materials', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Other']
-const catLabel = (c: string) => (c === 'Fuel' ? 'Gas' : c)
+const catLabel = (c: string) => (c === 'Fuel' ? 'Diesel' : c)
 const METHODS: [string, string][] = [['cash', 'Cash'], ['check', 'Check'], ['bank_transfer', 'Transfer'], ['credit', 'Credit']]
 const money = (n: number) => '$' + (n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const netOf = (b: any) => { const m = b.notes?.match(/Net:\s*\$([0-9.]+)/); return m ? parseFloat(m[1]) : Number(b.total_charges || 0) }

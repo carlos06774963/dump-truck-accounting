@@ -3,9 +3,9 @@ import { useEffect, useState, useRef } from 'react'
 import { supabase } from '@/lib/supabase'
 import { useConfirm } from '@/components/useConfirm'
 
-// Main expenses first. 'Fuel' stays the saved value (old expenses use it) but shows as "Gas".
+// Main expenses first. 'Fuel' stays the saved value (old expenses use it) but shows as "Diesel".
 const CATEGORIES = ['Dompes', 'Fuel', 'Materials', 'Parts', 'Mechanic', 'Maintenance', 'Tires', 'Insurance', 'Registration', 'Tolls', 'Wash', 'Permits', 'Other']
-const categoryLabel = (c: string) => (c === 'Fuel' ? 'Gas' : c)
+const categoryLabel = (c: string) => (c === 'Fuel' ? 'Diesel' : c)
 
 const empty = { date: new Date().toISOString().split('T')[0], category: 'Dompes', description: '', amount: '', truck_no: '1' }
 

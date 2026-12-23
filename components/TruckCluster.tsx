@@ -89,15 +89,15 @@ export function OilCanIcon({ className = 'w-7 h-7' }: { className?: string }) {
 
 // ── Telltale (warning light): just a glowing symbol, like a real dash ─────────
 export type LightLevel = 'off' | 'amber' | 'red'
-export function WarningLight({ icon, label, level, title }: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }) {
-  const color = level === 'red' ? '#ff3b30' : level === 'amber' ? '#ffb000' : '#3f3f46'
+export function WarningLight({ icon, label, level, title, offColor }: { icon: React.ReactNode; label: string; level: LightLevel; title?: string; offColor?: string }) {
+  const color = level === 'red' ? '#ff3b30' : level === 'amber' ? '#ffb000' : (offColor || '#3f3f46')
   return (
     <div className="flex flex-col items-center gap-0.5 min-w-0" title={title}>
       <div className={`h-8 flex items-center justify-center text-2xl ${level === 'red' ? 'animate-pulse' : ''}`}
-        style={{ color, filter: level === 'off' ? 'grayscale(1) brightness(0.45)' : `drop-shadow(0 0 6px ${color})` }}>
+        style={{ color, filter: level === 'off' ? (offColor ? `drop-shadow(0 0 5px ${offColor})` : 'grayscale(1) brightness(0.45)') : `drop-shadow(0 0 6px ${color})` }}>
         {icon}
       </div>
-      <p className="text-[9px] uppercase tracking-wide truncate max-w-[64px]" style={{ color: level === 'off' ? '#52525b' : color }}>{label}</p>
+      <p className="text-[9px] uppercase tracking-wide truncate max-w-[64px]" style={{ color: level === 'off' ? (offColor || '#52525b') : color }}>{label}</p>
     </div>
   )
 }
@@ -127,7 +127,7 @@ export function TruckCluster(props: {
   monthName: string; year: string; loadsMonth: number
   // 0 → 1 needle positions for the small gauges
   incomeMonthPct?: number; expMonthPct?: number; profitYearPct?: number
-  lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }[]
+  lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string; offColor?: string }[]
 }) {
   return (
     <div className="rounded-3xl p-4 mb-6 text-zinc-100 shadow-2xl border border-zinc-800"

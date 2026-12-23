@@ -107,11 +107,15 @@ export default function Dashboard() {
     if (n.includes('permit') || n.includes('permiso') || n.includes('mcp')) return 'Permit'
     return name.replace(/\(.*?\)/g, '').replace(/^pago de /i, '').replace(/ vence$/i, '').trim()
   }
-  const lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string }[] = [
+  const lights: { icon: React.ReactNode; label: string; level: LightLevel; title?: string; offColor?: string }[] = [
     ...trucks.map((t) => {
       const left = t.mileage && t.oil_mileage ? t.oil_interval - (t.mileage - t.oil_mileage) : null
-      const level: LightLevel = left === null ? 'off' : left <= 0 ? 'red' : left <= 1000 ? 'amber' : 'off'
-      return { icon: <OilCanIcon />, label: trucks.length > 1 ? `Aceite ${t.name.replace(/truck\s*/i, 'T')}` : 'Aceite', level, title: t.name }
+      // Green → yellow → orange → red as the miles since the last change add up
+      const used = left === null ? null : (t.mileage - t.oil_mileage) / (t.oil_interval || 10000)
+      const level: LightLevel = used !== null && used >= 1 ? 'red' : 'off'
+      const offColor = used === null ? undefined : used < 0.6 ? '#22c55e' : used < 0.85 ? '#facc15' : '#fb923c'
+      return { icon: <OilCanIcon />, label: trucks.length > 1 ? `Oil ${t.name.replace(/truck\s*/i, 'T')}` : 'Oil Change', level, offColor,
+        title: left !== null ? `${t.name}: ${left > 0 ? `faltan ${left.toLocaleString()} mi` : `pasado por ${(-left).toLocaleString()} mi`}` : t.name }
     }),
     ...reminders.map((r) => {
       const d = daysUntil(r.date)
