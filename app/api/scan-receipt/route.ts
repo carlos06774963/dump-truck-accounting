@@ -35,7 +35,8 @@ export async function POST(req: NextRequest) {
     if (data.is_receipt === false) {
       return NextResponse.json({ error: 'not_receipt', what: data.what_it_is || '' }, { status: 422 })
     }
-    return NextResponse.json(data)
+    const { date, description, amount, category } = data
+    return NextResponse.json({ date, description, amount, category })
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500 })
   }

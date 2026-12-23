@@ -51,7 +51,12 @@ export default function ExpensesPage() {
   async function save() {
     if (!form.amount) { alert('Enter an amount'); return }
     setSaving(true)
-    await supabase.from('expenses').insert({ ...form, amount: parseFloat(form.amount) || 0 })
+    // Only real columns — anything extra makes the database reject the row
+    const { error } = await supabase.from('expenses').insert({
+      date: form.date, category: form.category, description: form.description || '',
+      amount: parseFloat(form.amount) || 0, truck_no: form.truck_no || '',
+    })
+    if (error) { alert('No se guardó el gasto: ' + error.message); setSaving(false); return }
     setForm(empty)
     setShowForm(false)
     setSaving(false)
@@ -84,7 +89,14 @@ export default function ExpensesPage() {
         setScanning(false); return
       }
       if (data.error) { alert('Scan failed: ' + data.error); setScanning(false); return }
-      setForm((f: any) => ({ ...f, ...data, amount: String(data.amount || '') }))
+      setForm((f: any) => ({
+        ...f,
+        date: data.date || f.date,
+        category: data.category || f.category,
+        description: data.description || f.description,
+        amount: String(data.amount || ''),
+      }))
+      setShowForm(true)
     } catch (e) { alert('Failed to scan image.') }
     setScanning(false)
   }
